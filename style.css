@@ -423,3 +423,129 @@ body {
     color: #a78bfa;
     margin: 8px 0 12px;
 }
+
+/* PHASE 1 — CREATE MENU */
+.primary-button {
+  background: #7546c8;
+  border-color: #9368e8;
+  color: #fff;
+}
+.primary-button:hover {
+  background: #8658d8;
+}
+.create-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 4, 9, 0.78);
+  backdrop-filter: blur(9px);
+}
+.create-modal-content {
+  position: relative;
+  width: min(100%, 520px);
+  padding: 32px;
+  border: 1px solid #49365f;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #21182d, #121018 72%);
+  box-shadow: 0 24px 80px rgba(0,0,0,.5);
+}
+.create-close {
+  position: absolute;
+  top: 13px;
+  right: 16px;
+  border: 0;
+  background: transparent;
+  color: #b8a8d2;
+  font-size: 28px;
+  cursor: pointer;
+}
+.eyebrow {
+  margin-bottom: 10px;
+  color: #b69cff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.create-modal-content h2 {
+  margin: 0 28px 8px 0;
+  color: #fff;
+  font-size: 23px;
+}
+.create-description {
+  margin-bottom: 24px;
+  color: #a99db9;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.creation-options {
+  display: grid;
+  gap: 12px;
+}
+.creation-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 17px;
+  border: 1px solid #3c304b;
+  border-radius: 15px;
+  background: #191420;
+  color: #f3efff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.creation-option:hover {
+  border-color: #9b78e8;
+  background: #241b31;
+  transform: translateY(-2px);
+}
+.option-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: #34244a;
+  color: #d4c0ff;
+  font-size: 21px;
+}
+.ai-option-icon {
+  background: #3b2859;
+  color: #e0ceff;
+}
+.option-copy {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+.option-copy strong {
+  font-size: 14px;
+}
+.option-copy small {
+  color: #a99db9;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.option-arrow {
+  color: #b69cff;
+  font-size: 20px;
+}
+@media (max-width: 600px) {
+  .create-modal-content {
+    padding: 27px 19px 20px;
+    border-radius: 18px;
+  }
+  .create-modal-content h2 {
+    font-size: 20px;
+  }
+  .creation-option {
+    gap: 11px;
+    padding: 14px 12px;
+  }
+}
