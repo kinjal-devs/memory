@@ -145,8 +145,8 @@ function saveMap() {
     }
 }
 
-function createMap() {
-    const topic = prompt("Enter your main topic:");
+function createMap(topicValue) {
+    const topic = topicValue ?? prompt("Enter your main topic:");
 
     if (!topic || !topic.trim()) return;
 
@@ -502,7 +502,22 @@ function editTopic() {
 ===================================== */
 
 function newMap() {
-    createMap();
+    const modal = document.getElementById("createMapModal");
+    modal.style.display = "flex";
+    modal.setAttribute("aria-hidden", "false");
+}
+
+function closeCreateMenu() {
+    const modal = document.getElementById("createMapModal");
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
+}
+
+function startScratchMap() {
+    closeCreateMenu();
+    const topic = prompt("What is the main topic of your mind map?");
+    if (!topic || !topic.trim()) return;
+    createMap(topic.trim());
 }
 
 
@@ -904,6 +919,7 @@ async function generateAIMap(topic) {
 }
 
 async function openAIGenerator() {
+    closeCreateMenu();
     document.getElementById("aiGeneratorModal").style.display = "flex";
 
     const status = document.getElementById("aiStatus");
