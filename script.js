@@ -853,28 +853,58 @@ window.addEventListener("resize", () => {
 });
 
 function initializeMindMap() {
-
-    if (maps.length > 0) {
-
-        const lastMap = maps[0];
-
-        currentMapId = lastMap.id;
-
-        nodes = JSON.parse(
-            JSON.stringify(lastMap.nodes)
+    // A previously saved empty or incomplete map must not hide the starter map.
+    const isUsableMap = candidate =>
+        candidate &&
+        Array.isArray(candidate.nodes) &&
+        candidate.nodes.some(node =>
+            node &&
+            node.parent === null &&
+            typeof node.text === "string" &&
+            node.text.trim().length > 0
+        ) &&
+        candidate.nodes.every(node =>
+            node &&
+            typeof node.id === "number" &&
+            typeof node.text === "string"
         );
 
-        nextId = lastMap.nextId;
+    const savedMap = Array.isArray(maps)
+        ? maps.find(isUsableMap)
+        : null;
 
+    if (savedMap) {
+        currentMapId = savedMap.id;
+        nodes = JSON.parse(JSON.stringify(savedMap.nodes));
+
+        const highestId = nodes.reduce(
+            (highest, node) => Math.max(highest, node.id),
+            0
+        );
+        nextId = Number(savedMap.nextId) > highestId
+            ? Number(savedMap.nextId)
+            : highestId + 1;
     } else {
-
+        // Restore the original starter map without deleting any saved entries.
+        nodes = [
+            { id: 1, parent: null, text: "Main Topic", expanded: true },
+            { id: 2, parent: 1, text: "Topic 1", expanded: true },
+            { id: 3, parent: 1, text: "Topic 2", expanded: true },
+            { id: 4, parent: 1, text: "Topic 3", expanded: true },
+            { id: 5, parent: 2, text: "Subtopic 1", expanded: true },
+            { id: 6, parent: 2, text: "Subtopic 2", expanded: true },
+            { id: 7, parent: 3, text: "Subtopic 3", expanded: true },
+            { id: 8, parent: 3, text: "Subtopic 4", expanded: true }
+        ];
+        nextId = 9;
+        selectedNode = null;
         currentMapId = Date.now();
 
         maps.push({
             id: currentMapId,
             title: nodes[0].text,
             nodes: JSON.parse(JSON.stringify(nodes)),
-            nextId: nextId
+            nextId
         });
 
         saveMaps();
