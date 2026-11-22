@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mind Map</title>
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header class="header">
+      <div class="header-left">
+        <button class="back-button" onclick="history.back()">←</button>
+
+        <div class="header-title">Mind Map</div>
+      </div>
+
+      <div class="header-right">
+
+        <button class="header-button" onclick="addSubtopic()">
+          + Subtopic
+        </button>
+
+        <button class="header-button" onclick="editTopic()">Edit topic</button>
+
+        <button class="header-button" onclick="exportMap()">Export</button>
+
+        <button class="header-button" onclick="openAIGenerator()"> AI Generate </button>
+
+        <button class="header-button" onclick="expandTopicWithAI()"> ✨ AI Expand </button>
+       
+        <button class="header-button" onclick="deleteCurrentMap()"> Delete Map </button>
+
+        <button class="header-button" onclick="renameCurrentMap()"> Rename Map </button>
+
+      </div>
+    </header>
+
+    <main class="workspace">
+      <svg id="canvas">
+        <g id="map"></g>
+      </svg>
+
+      <div class="controls">
+        <button onclick="zoomOut()"> − </button>
+
+        <span class="zoom-value" id="zoomValue"> 100% </span>
+
+        <button onclick="zoomIn()"> + </button>
+        
+        <button class="fit-button" onclick="fitToScreen()"> Fit </button>
+
+        <button onclick="resetView()"> ⌂ </button>
+      </div>
+    </main>
+
+    <div id="aiGeneratorModal" class="ai-modal">
+  <div class="ai-modal-content">
+    <h2> AI Mind Map Generator</h2>
+    <p id="aiStatus">Checking AI availability...</p>
+
+    <input
+      type="text"
+      id="aiTopicInput"
+      placeholder="Enter a topic..."
+    />
+
+    <div class="ai-modal-buttons">
+      <button onclick="generateMapFromAI()">Generate</button>
+      <button onclick="closeAIGenerator()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="aiExpandModal" class="ai-modal">
+  <div class="ai-modal-content">
+    <h2>✨ AI Expand Topic</h2>
+
+    <p id="aiExpandStatus">
+      Select a topic to expand with AI.
+    </p>
+
+    <div class="ai-modal-buttons">
+      <button onclick="generateAIExpansion()">Expand</button>
+      <button onclick="closeAIExpand()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
