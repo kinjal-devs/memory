@@ -1387,7 +1387,7 @@ async function createMapFromNotes() {
         let result;
         if (file) {
             status.textContent = "Extracting text from your PDF...";
-            const extractedText = await extractTextFromPDF(file);
+            const extractedText = await extractTextFromPDF(file, (message) => { status.textContent = message; });
             if (extractedText.trim().length < 50) {
                 throw new Error("We could not read enough text from this PDF. Try a clearer scan or paste the notes directly.");
             }
