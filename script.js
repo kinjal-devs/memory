@@ -1162,7 +1162,7 @@ async function checkMindMapAI() {
     return response.json();
 }
 
-function makeMindMapFromAI(aiMap) {
+function makeMindMapFromAI(aiMap, sourceText = "") {
     if (!aiMap || !Array.isArray(aiMap.branches)) {
         throw new Error("The AI returned an incomplete mind map.");
     }
@@ -1204,7 +1204,8 @@ function makeMindMapFromAI(aiMap) {
         id: currentMapId,
         title: rootText,
         nodes: JSON.parse(JSON.stringify(nodes)),
-        nextId
+        nextId,
+        sourceText: String(sourceText || "").slice(0, 180000)
     });
     saveMaps();
     renderMap();
@@ -1270,9 +1271,18 @@ async function generateMapFromAI() {
 }
 
 function getSelectedNodeContext(node) {
-    const parent = nodes.find((item) => item.id === node.parent);
-    return parent ? "Parent topic: " + parent.text : "Main map topic";
+    const path = [];
+    let current = node;
+    while (current) {
+        path.unshift(current.text);
+        current = nodes.find((item) => item.id === current.parent);
+    }
+    const existingChildren = nodes.filter((item) => item.parent === node.id).map((item) => item.text);
+    return "Topic path: " + path.join(" > ") +
+        ". Existing direct subtopics: " + (existingChildren.join("; ") || "None");
 }
+
+let aiExpandTargetId = null;
 
 function expandTopicWithAI() {
     if (selectedNode === null) {
@@ -1281,30 +1291,101 @@ function expandTopicWithAI() {
     }
     const node = nodes.find((item) => item.id === selectedNode);
     if (!node) return;
+    aiExpandTargetId = node.id;
+    document.getElementById("aiExpandSelectedTopic").textContent =
+        "Selected topic: " + node.text + ". Choose your information source.";
+    document.getElementById("aiExpandChooser").hidden = false;
+    document.getElementById("aiExpandSourcePanel").hidden = true;
+    document.getElementById("aiExpandInternetPanel").hidden = true;
+    document.getElementById("aiExpandStatus").textContent = "Choose a source to continue.";
+    document.getElementById("aiExpandSources").replaceChildren();
     document.getElementById("aiExpandModal").style.display = "flex";
-    document.getElementById("aiExpandStatus").textContent =
-        "Selected topic: " + node.text + ". Choose Expand to add AI-generated branches.";
+}
+
+function chooseAIExpandSource(mode) {
+    document.getElementById("aiExpandChooser").hidden = true;
+    document.getElementById("aiExpandSourcePanel").hidden = mode !== "source";
+    document.getElementById("aiExpandInternetPanel").hidden = mode !== "internet";
+    document.getElementById("aiExpandStatus").textContent = "";
+}
+
+function backToAIExpandChoices() {
+    document.getElementById("aiExpandChooser").hidden = false;
+    document.getElementById("aiExpandSourcePanel").hidden = true;
+    document.getElementById("aiExpandInternetPanel").hidden = true;
+    document.getElementById("aiExpandStatus").textContent = "Choose a source to continue.";
 }
 
 function closeAIExpand() {
     document.getElementById("aiExpandModal").style.display = "none";
 }
 
-async function generateAIExpansion() {
-    const node = nodes.find((item) => item.id === selectedNode);
+function showAIExpandSources(sources) {
+    const container = document.getElementById("aiExpandSources");
+    container.replaceChildren();
+    if (!Array.isArray(sources) || !sources.length) return;
+    const heading = document.createElement("strong");
+    heading.textContent = "Web sources used";
+    container.appendChild(heading);
+    sources.forEach((source) => {
+        if (!source || !/^https?:\/\//i.test(source.url || "")) return;
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = source.title || source.url;
+        container.appendChild(link);
+    });
+}
+
+async function generateAIExpansion(mode = "source") {
+    const node = nodes.find((item) => item.id === aiExpandTargetId);
     if (!node) {
-        alert("Select a topic first.");
+        document.getElementById("aiExpandStatus").textContent =
+            "The selected topic is no longer available. Close this window and select it again.";
         return;
     }
     const status = document.getElementById("aiExpandStatus");
-    const button = document.querySelector("#aiExpandModal .ai-modal-buttons button");
-    button.disabled = true;
-    button.textContent = "Expanding...";
-    status.textContent = "Building a detailed, multi-level branch...";
+    const buttons = Array.from(document.querySelectorAll("#aiExpandModal button"));
+    buttons.forEach((button) => { button.disabled = true; });
+    status.textContent = mode === "internet"
+        ? "Searching real websites and building a detailed mind map..."
+        : "Preparing your study material and expanding the topic...";
+    document.getElementById("aiExpandSources").replaceChildren();
+
     try {
+        let sourceText = "";
+        if (mode === "source") {
+            const savedMap = maps.find((item) => item.id === currentMapId);
+            sourceText = String(savedMap?.sourceText || "");
+            const pastedNotes = document.getElementById("aiExpandSourceText").value.trim();
+            const file = document.getElementById("aiExpandSourceFile").files?.[0];
+            if (file) {
+                if (file.type !== "application/pdf") throw new Error("Please choose a PDF file.");
+                if (!window.PDFNotesImport?.extractTextFromPDF) {
+                    throw new Error("The PDF reader is unavailable. Refresh the page and try again.");
+                }
+                status.textContent = "Extracting text from your PDF...";
+                sourceText = await window.PDFNotesImport.extractTextFromPDF(file, (message) => {
+                    status.textContent = message;
+                });
+            } else if (pastedNotes) {
+                sourceText = pastedNotes;
+            }
+            if (!sourceText.trim()) {
+                throw new Error("This map has no saved PDF or notes yet. Paste your study material or upload a PDF above.");
+            }
+            if (savedMap) {
+                savedMap.sourceText = sourceText.slice(0, 180000);
+                saveMaps();
+            }
+        }
+
         const data = await mindMapAIRequest("/api/expand-topic", {
             topic: node.text,
-            context: getSelectedNodeContext(node)
+            context: getSelectedNodeContext(node),
+            mode,
+            sourceText
         });
         let added = 0;
         function appendExpandedItem(item, parentId) {
@@ -1333,26 +1414,21 @@ async function generateAIExpansion() {
                 });
                 added++;
             }
-            (Array.isArray(value.children) ? value.children : []).forEach(child => {
-                appendExpandedItem(child, itemId);
-            });
+            (Array.isArray(value.children) ? value.children : []).forEach(child => appendExpandedItem(child, itemId));
         }
-        (Array.isArray(data.branches) ? data.branches : []).forEach(branch => {
-            appendExpandedItem(branch, node.id);
-        });
+        (Array.isArray(data.branches) ? data.branches : []).forEach(branch => appendExpandedItem(branch, node.id));
         if (!added) throw new Error("The AI did not return any new subtopics. Please try again.");
         node.expanded = true;
         renderMap();
         fitToScreen();
-        status.textContent = "Added " + added + " detailed topics across all returned levels.";
         saveCurrentMap();
-        setTimeout(closeAIExpand, 900);
+        status.textContent = "Added " + added + " detailed topics across all returned levels.";
+        showAIExpandSources(data.sources);
     } catch (error) {
-        status.textContent = error.message;
+        status.textContent = error.message || "AI expansion failed. Please try again.";
         console.error("AI expansion:", error);
     } finally {
-        button.disabled = false;
-        button.textContent = "Expand";
+        buttons.forEach((button) => { button.disabled = false; });
     }
 }
 
