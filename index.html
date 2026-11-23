@@ -103,6 +103,23 @@
       placeholder="Enter a topic..."
     />
 
+    <div class="ai-focus-panel">
+      <h3>What should your mind map focus on?</h3>
+      <p>Choose as many as you need. Complete detailed explanation is selected by default.</p>
+      <div id="aiFocusOptions" class="ai-focus-options">
+        <label><input type="checkbox" value="Complete detailed explanation" checked /> Complete detailed explanation</label>
+        <label><input type="checkbox" value="Definitions and terminology" /> Definitions and terminology</label>
+        <label><input type="checkbox" value="Formulas and equations" /> Formulas and equations</label>
+        <label><input type="checkbox" value="Important concepts and subtopics" /> Important concepts and subtopics</label>
+        <label><input type="checkbox" value="Examples and applications" /> Examples and applications</label>
+        <label><input type="checkbox" value="Step-by-step processes" /> Step-by-step processes</label>
+        <label><input type="checkbox" value="Key points and facts" /> Key points and facts</label>
+        <label><input type="checkbox" value="Exam preparation" /> Exam preparation</label>
+      </div>
+      <label class="ai-custom-focus-label" for="aiCustomFocus">Additional focus (optional)</label>
+      <textarea id="aiCustomFocus" rows="2" placeholder="Anything specific you want included?"></textarea>
+    </div>
+
     <div class="ai-modal-buttons">
       <button onclick="generateMapFromAI()">Generate</button>
       <button onclick="closeAIGenerator()">Cancel</button>
