@@ -333,7 +333,10 @@ function renderMap() {
 
 function getNodeWidth(node) {
     const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
-    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH, longestLine * 6.2 + 30));
+    const hasDetail = !!getNodeDetail(node);
+    const hasChildren = nodes.some(item => item.parent === node.id && !isDetailNode(item));
+    const controlSpace = (hasDetail ? 24 : 0) + (hasChildren ? 18 : 0);
+    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH + 42, longestLine * 6.2 + 30 + controlSpace));
 }
 
 function isDetailNode(node) {
@@ -481,7 +484,7 @@ function getNodeHeight(node) {
     const width = getNodeWidth(node);
     const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
-    const detail = getNodeDetail(node);
+    const detail = node.definitionExpanded ? getNodeDetail(node) : "";
     const detailLines = detail ? wrapNodeLabel(detail, charsPerLine).length : 0;
     return Math.max(NODE_HEIGHT, 16 + titleLines * 15 + (detailLines ? 8 + detailLines * 13 : 0) + 12);
 }
@@ -509,7 +512,7 @@ function drawNode(node, x, y) {
 
     const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine);
-    const detailText = getNodeDetail(node);
+    const detailText = node.definitionExpanded ? getNodeDetail(node) : "";
     const detailLines = detailText ? wrapNodeLabel(detailText, charsPerLine) : [];
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
@@ -537,6 +540,33 @@ function drawNode(node, x, y) {
             detailLabel.appendChild(tspan);
         });
         group.appendChild(detailLabel);
+    }
+
+    const definition = getNodeDetail(node);
+    if (definition) {
+        const infoCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        infoCircle.setAttribute("cx", width - (nodes.some(item => item.parent === node.id && !isDetailNode(item)) ? 31 : 13));
+        infoCircle.setAttribute("cy", height / 2);
+        infoCircle.setAttribute("r", 8);
+        infoCircle.setAttribute("class", "definition-circle");
+        group.appendChild(infoCircle);
+
+        const infoSymbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        infoSymbol.setAttribute("x", width - (childrenHasVisiblePlaceholder(node) ? 31 : 13));
+        infoSymbol.setAttribute("y", height / 2 + 1);
+        infoSymbol.setAttribute("class", "definition-symbol");
+        infoSymbol.textContent = "i";
+        group.appendChild(infoSymbol);
+
+        const toggleDefinition = event => {
+            event.stopPropagation();
+            node.definitionExpanded = !node.definitionExpanded;
+            selectedNode = node.id;
+            renderMap();
+        };
+        infoCircle.addEventListener("click", toggleDefinition);
+        infoSymbol.style.pointerEvents = "all";
+        infoSymbol.addEventListener("click", toggleDefinition);
     }
 
     const children = nodes.filter(item => item.parent === node.id && !isDetailNode(item));
