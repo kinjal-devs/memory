@@ -328,9 +328,8 @@ body {
 }
 
 .connection {
-  stroke-dasharray: 500;
-  stroke-dashoffset: 500;
-  animation: connectionDraw 0.35s ease-out forwards;
+  /* Keep the full connector visible; dash animation made long paths look broken. */
+  animation: none;
 }
 
 @keyframes nodeFadeIn {
