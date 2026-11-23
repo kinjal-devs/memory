@@ -146,6 +146,75 @@ function saveMap() {
     }
 }
 
+/* =====================================
+   RESPONSIVE NAVIGATION
+===================================== */
+function openSavedMaps() {
+    saveCurrentMap();
+    renderSavedMapsList();
+    const modal = document.getElementById("savedMapsModal");
+    modal.style.display = "flex";
+    modal.setAttribute("aria-hidden", "false");
+}
+
+function closeSavedMaps() {
+    const modal = document.getElementById("savedMapsModal");
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
+}
+
+function renderSavedMapsList() {
+    const list = document.getElementById("savedMapsList");
+    if (!list) return;
+    list.innerHTML = "";
+
+    if (!maps.length) {
+        const empty = document.createElement("p");
+        empty.className = "saved-maps-empty";
+        empty.textContent = "No saved maps yet. Create a map to see it here.";
+        list.appendChild(empty);
+        return;
+    }
+
+    maps.forEach(savedMap => {
+        const item = document.createElement("button");
+        item.className = "saved-map-item" + (savedMap.id === currentMapId ? " current" : "");
+        item.type = "button";
+        const title = document.createElement("span");
+        title.className = "saved-map-title";
+        title.textContent = savedMap.title || "Untitled map";
+        const meta = document.createElement("small");
+        meta.textContent = (Array.isArray(savedMap.nodes) ? savedMap.nodes.length : 0) + " topics";
+        item.append(title, meta);
+        item.addEventListener("click", () => switchToSavedMap(savedMap.id));
+        list.appendChild(item);
+    });
+}
+
+function switchToSavedMap(id) {
+    const savedMap = maps.find(item => item.id === id);
+    if (!savedMap) return;
+    saveCurrentMap();
+    currentMapId = savedMap.id;
+    nodes = JSON.parse(JSON.stringify(savedMap.nodes || []));
+    const highestId = nodes.reduce((highest, node) => Math.max(highest, Number(node.id) || 0), 0);
+    nextId = Number(savedMap.nextId) > highestId ? Number(savedMap.nextId) : highestId + 1;
+    selectedNode = null;
+    closeSavedMaps();
+    renderMap();
+    fitToScreen();
+}
+
+function toggleMoreMenu(forceOpen) {
+    const modal = document.getElementById("moreToolsModal");
+    if (!modal) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : modal.getAttribute("aria-hidden") === "true";
+    modal.style.display = shouldOpen ? "flex" : "none";
+    modal.setAttribute("aria-hidden", shouldOpen ? "false" : "true");
+}
+
 function createMap(topicValue) {
     const topic = topicValue ?? prompt("Enter your main topic:");
 
