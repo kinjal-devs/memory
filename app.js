@@ -1474,3 +1474,18 @@ function closeAIImport() { window.PDFNotesImport.close(); }
 function createMapFromNotes() { return window.PDFNotesImport.createMap(); }
 function closeAISummary() { window.PDFNotesImport.closeSummary(); }
 
+
+/* Theme picker for the three visual palettes. */
+(function initializeThemePicker() {
+    const picker = document.getElementById("mindmapTheme");
+    if (!picker) return;
+    const savedTheme = localStorage.getItem("mindmapVisualTheme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    picker.value = savedTheme;
+    picker.addEventListener("change", () => {
+        const theme = ["dark", "strawberry", "raspberry"].includes(picker.value)
+            ? picker.value : "dark";
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("mindmapVisualTheme", theme);
+    });
+})();
