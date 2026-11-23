@@ -204,3 +204,67 @@ body {
   }
   .more-tools-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* AI generation focus selector */
+.ai-focus-panel {
+  margin:16px 0 18px;
+  padding:15px;
+  border:1px solid #493568;
+  border-radius:14px;
+  background:#171220;
+  text-align:left;
+}
+.ai-focus-panel h3 {
+  margin:0 0 6px;
+  color:#f3eaff;
+  font-size:14px;
+}
+.ai-focus-panel p {
+  margin:0 0 12px;
+  color:#b9a9ca;
+  font-size:12px;
+  line-height:1.45;
+}
+.ai-focus-options {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px 12px;
+}
+.ai-focus-options label {
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  color:#e8ddf7;
+  font-size:12px;
+  line-height:1.4;
+  cursor:pointer;
+}
+.ai-focus-options input {
+  flex:0 0 auto;
+  margin:2px 0 0;
+  accent-color:#9b72e8;
+}
+.ai-custom-focus-label {
+  display:block;
+  margin:14px 0 6px;
+  color:#d9c6f5;
+  font-size:12px;
+  font-weight:700;
+}
+.ai-focus-panel textarea {
+  width:100%;
+  box-sizing:border-box;
+  min-height:54px;
+  padding:10px;
+  border:1px solid #493568;
+  border-radius:9px;
+  background:#100d17;
+  color:#f3efff;
+  font:inherit;
+  font-size:12px;
+  resize:vertical;
+}
+@media(max-width:600px) {
+  .ai-focus-options { grid-template-columns:1fr; }
+}
