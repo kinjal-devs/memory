@@ -268,3 +268,11 @@ body {
 @media(max-width:600px) {
   .ai-focus-options { grid-template-columns:1fr; }
 }
+
+.node text.node-detail {
+  fill:#cfc0e5;
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  font-size:10.5px;
+  font-weight:400;
+  pointer-events:none;
+}
