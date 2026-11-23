@@ -4,10 +4,11 @@
 
 const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
-const LEVEL_GAP = 220;
-const NODE_GAP = 55;
-const NODE_WIDTH = 150;
-const NODE_HEIGHT = 50;
+// Compact, readable layout tuned for desktop and mobile canvases.
+const LEVEL_GAP = 235;
+const NODE_GAP = 50;
+const NODE_WIDTH = 200;
+const NODE_HEIGHT = 42;
 
 let offsetX = 0;
 let offsetY = 0;
@@ -326,116 +327,105 @@ function isVisible(node) {
    DRAW INDIVIDUAL NODE
 ===================================== */
 
+function getNodeDepth(node) {
+    let depth = 0;
+    let parentId = node.parent;
+    while (parentId !== null) {
+        const parent = nodes.find(item => item.id === parentId);
+        if (!parent) break;
+        depth += 1;
+        parentId = parent.parent;
+    }
+    return depth;
+}
+
+function wrapNodeLabel(value, maxChars = 22, maxLines = 2) {
+    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
+    const lines = [];
+    let line = "";
+    words.forEach(word => {
+        const candidate = line ? line + " " + word : word;
+        if (candidate.length <= maxChars || !line) line = candidate;
+        else { lines.push(line); line = word; }
+    });
+    if (line) lines.push(line);
+    const fullText = words.join(" ");
+    if (lines.length > maxLines) {
+        lines.length = maxLines;
+        const lastIndex = maxLines - 1;
+        lines[lastIndex] = lines[lastIndex].slice(0, maxChars - 1) + "…";
+    } else if (lines.join(" ").length < fullText.length) {
+        const lastIndex = lines.length - 1;
+        lines[lastIndex] = lines[lastIndex].slice(0, maxChars - 1) + "…";
+    }
+    return lines;
+}
+
 function drawNode(node, x, y) {
-
-    const group = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "g"
-    );
-
-    group.setAttribute(
-        "class",
-        "node" +
+    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const depth = getNodeDepth(node);
+    group.setAttribute("class", "node level-" + Math.min(depth, 3) +
         (node.parent === null ? " root" : "") +
-        (selectedNode === node.id ? " selected" : "")
-    );
+        (selectedNode === node.id ? " selected" : ""));
+    group.setAttribute("transform", `translate(${x - NODE_WIDTH / 2}, ${y - NODE_HEIGHT / 2})`);
 
-    group.setAttribute(
-        "transform",
-        `translate(${x - NODE_WIDTH / 2},
-        ${y - NODE_HEIGHT / 2})`
-    );
-
-    const rect = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "rect"
-    );
-
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     rect.setAttribute("width", NODE_WIDTH);
     rect.setAttribute("height", NODE_HEIGHT);
-
     group.appendChild(rect);
 
-    const text = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "text"
-    );
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = node.text;
+    group.appendChild(title);
 
-    text.setAttribute("x", 15);
-    text.setAttribute("y", 29);
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", 12);
+    label.setAttribute("class", "node-label");
+    const lines = wrapNodeLabel(node.text);
+    label.setAttribute("y", lines.length === 1 ? NODE_HEIGHT / 2 + 4 : 16);
+    lines.forEach((line, index) => {
+        const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+        tspan.setAttribute("x", 12);
+        if (index > 0) tspan.setAttribute("dy", 14);
+        tspan.textContent = line;
+        label.appendChild(tspan);
+    });
+    group.appendChild(label);
 
-    text.textContent =
-        node.text.length > 17
-            ? node.text.substring(0, 15) + "..."
-            : node.text;
-
-    group.appendChild(text);
-
-    const children = nodes.filter(n => n.parent === node.id);
-
+    const children = nodes.filter(item => item.parent === node.id);
     if (children.length > 0) {
-
-        const circle = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "circle"
-        );
-
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", NODE_WIDTH - 12);
         circle.setAttribute("cy", NODE_HEIGHT / 2);
-        circle.setAttribute("r", 9);
+        circle.setAttribute("r", 8);
         circle.setAttribute("class", "expand-circle");
-
         group.appendChild(circle);
 
-        const symbol = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "text"
-        );
-
+        const symbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
         symbol.setAttribute("x", NODE_WIDTH - 12);
         symbol.setAttribute("y", NODE_HEIGHT / 2 + 1);
         symbol.setAttribute("class", "expand-symbol");
-
         symbol.textContent = node.expanded ? "−" : "+";
-
         group.appendChild(symbol);
 
         circle.addEventListener("click", event => {
-
-    event.stopPropagation();
-
-    selectedNode = node.id;
-    node.expanded = !node.expanded;
-
-    renderMap();
-
-});
+            event.stopPropagation();
+            selectedNode = node.id;
+            node.expanded = !node.expanded;
+            renderMap();
+        });
     }
 
-    // SELECT TOPIC
-
-group.addEventListener("click", event => {
-
-    event.stopPropagation();
-
-    selectedNode = node.id;
-
-    renderMap();
-
-});
-
-    // DOUBLE CLICK TO EDIT
-
-    group.addEventListener("dblclick", event => {
-
+    group.addEventListener("click", event => {
         event.stopPropagation();
-
         selectedNode = node.id;
-
-        editTopic();
-
+        renderMap();
     });
-
+    group.addEventListener("dblclick", event => {
+        event.stopPropagation();
+        selectedNode = node.id;
+        editTopic();
+    });
     map.appendChild(group);
 }
 
