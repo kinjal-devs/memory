@@ -1229,6 +1229,11 @@ async function generateAIMap(topic) {
     return data.mindMap;
 }
 
+function closeAIGenerator() {
+    const modal = document.getElementById("aiGeneratorModal");
+    if (modal) modal.style.display = "none";
+}
+
 async function openAIGenerator() {
     closeCreateMenu();
     const modal = document.getElementById("aiGeneratorModal");
