@@ -1158,32 +1158,45 @@ function makeMindMapFromAI(aiMap) {
         throw new Error("The AI returned an incomplete mind map.");
     }
     const rootText = String(aiMap.topic || "New mind map").trim();
-    const rootId = 1;
-    const newNodes = [{ id: rootId, parent: null, text: rootText, expanded: true }];
+    const newNodes = [{ id: 1, parent: null, text: rootText, expanded: true, type: "root" }];
     let id = 2;
 
-    aiMap.branches.forEach((branch) => {
-        if (!branch || !String(branch.name || "").trim()) return;
-        const branchId = id++;
+    function addTreeItem(item, parentId, depth) {
+        if (depth > 8 || newNodes.length >= 600) return;
+        const value = typeof item === "string" ? { name: item } : (item || {});
+        const title = String(value.name || value.title || value.text || "").trim();
+        if (!title) return;
+
+        const thisId = id++;
         newNodes.push({
-            id: branchId,
-            parent: rootId,
-            text: String(branch.name).trim(),
-            expanded: true
+            id: thisId,
+            parent: parentId,
+            text: title,
+            detail: String(value.detail || value.content || value.explanation || "").trim(),
+            type: String(value.type || "concept"),
+            expanded: false
         });
-        (Array.isArray(branch.children) ? branch.children : []).forEach((child) => {
-            const label = String(child || "").trim();
-            if (!label) return;
+
+        // Explanations become their own note, so a learner can open them independently.
+        const detail = String(value.detail || value.content || value.explanation || "").trim();
+        if (detail && newNodes.length < 600) {
             newNodes.push({
                 id: id++,
-                parent: branchId,
-                text: label,
-                expanded: true
+                parent: thisId,
+                text: detail,
+                type: "detail",
+                expanded: false
             });
-        });
-    });
+        }
 
+        (Array.isArray(value.children) ? value.children : []).forEach(child => {
+            addTreeItem(child, thisId, depth + 1);
+        });
+    }
+
+    aiMap.branches.forEach(branch => addTreeItem(branch, 1, 1));
     if (newNodes.length < 2) throw new Error("The AI did not return enough map content.");
+
     nodes = newNodes;
     nextId = id;
     selectedNode = null;
@@ -1199,8 +1212,16 @@ function makeMindMapFromAI(aiMap) {
     fitToScreen();
 }
 
+function getGenerationFocus() {
+    const focus = Array.from(document.querySelectorAll("#aiFocusOptions input[type='checkbox']:checked"))
+        .map(input => input.value);
+    const customFocus = (document.getElementById("aiCustomFocus")?.value || "").trim();
+    return { focus, customFocus };
+}
+
 async function generateAIMap(topic) {
-    const data = await mindMapAIRequest("/api/generate-map", { topic });
+    const preferences = getGenerationFocus();
+    const data = await mindMapAIRequest("/api/generate-map", { topic, ...preferences });
     return data.mindMap;
 }
 
@@ -1233,7 +1254,7 @@ async function generateMapFromAI() {
     const status = document.getElementById("aiStatus");
     button.disabled = true;
     button.textContent = "Generating...";
-    status.textContent = "Building your mind map. This may take a moment.";
+    status.textContent = "Building a detailed map with nested notes. This may take a little longer.";
 
     try {
         const aiMap = await generateAIMap(topic);
