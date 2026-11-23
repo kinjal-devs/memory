@@ -61,10 +61,11 @@ async function askAI(instructions, input, options = {}) {
     contents: instructions + "\n\n" + input,
     config: {
       temperature: options.temperature ?? 0.35,
-      maxOutputTokens: options.maxOutputTokens || 5000
+      maxOutputTokens: options.maxOutputTokens || 5000,
+      ...(options.googleSearch ? { tools: [{ googleSearch: {} }] } : {})
     }
   });
-  return response.text || "";
+  return options.returnResponse ? response : (response.text || "");
 }
 
 function sendAIError(res, error, label) {
@@ -167,24 +168,41 @@ app.post("/api/generate-map", async (req, res) => {
 app.post("/api/expand-topic", async (req, res) => {
   const topic = cleanText(req.body?.topic, 300);
   const context = cleanText(req.body?.context, 8000);
+  const mode = req.body?.mode === "internet" ? "internet" : "source";
+  const sourceText = cleanText(req.body?.sourceText, 180000);
   if (!topic) return res.status(400).json({ error: "Select a topic to expand." });
+  if (mode === "source" && !sourceText) {
+    return res.status(400).json({ error: "Add or select study material before expanding from Your Source." });
+  }
   if (!requireAI(res)) return;
 
   try {
-    const output = await askAI(
-      "You are an expert subject teacher and recursive knowledge-map architect. Return only valid JSON, without markdown fences. Expand the requested concept into a genuinely detailed learning structure. Do not summarise the entire topic into a few broad labels. Use precise, non-repetitive headings and put a full, clear explanation in detail fields. Split distinct facts into distinct child nodes. Do not impose a fixed number of branches or a fixed nesting depth. Continue while the concept has meaningful sub-concepts. Avoid invented facts and explain uncertainty rather than guessing.",
+    const sourceInstructions = mode === "internet"
+      ? "Research this topic using Google Search grounding. Base factual claims on real web results. Prefer reliable educational, academic, government, and reputable reference sources. Do not invent citations or URLs. If sources disagree, explain carefully."
+      : "Use ONLY the supplied study material as the factual source. Do not add outside facts from memory. If the material does not contain enough information, do not invent it; state gaps clearly.";
+
+    const response = await askAI(
+      "You are an expert subject teacher and recursive knowledge-map architect. " + sourceInstructions +
+      " Return only valid JSON, without markdown fences. Create a genuinely detailed recursive learning structure with precise headings and full, student-friendly explanations. Split distinct facts into distinct child nodes. Do not impose a fixed number of branches or nesting depth.",
       "Expand this selected mind-map node: " + JSON.stringify(topic) + ". Existing map context: " +
       JSON.stringify(context || "No additional context") + ". " +
-      "Create all relevant direct branches and recursively expand them. Where relevant, include separate branches for definition, purpose, principles, characteristics, types or classification, components, working or mechanism, stages or steps, examples, applications, advantages, limitations, comparisons, formulas, terminology and related concepts. Do not force categories that do not apply. Every concept that needs explanation must have a useful detail field; also create separate children for important parts of that explanation so the user can explore them independently. " +
-      "Return this recursive JSON shape: {\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Thorough student-friendly explanation\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise definition and explanation\",\"children\":[{\"name\":\"Important property\",\"detail\":\"Further explanation\"}]}]}]}. " +
-      "Prefer meaningful coverage over arbitrary branch counts. Never stop after three children merely for brevity. Do not repeat information already present in the context.",
-      { maxOutputTokens: 12000 }
+      (mode === "source" ? "STUDY SOURCE MATERIAL:\n" + sourceText + "\n\n" : "") +
+      "Create all relevant direct branches and recursively expand them. Where relevant, include definition, purpose, principles, characteristics, types, components, working, stages, examples, applications, advantages, limitations, comparisons, formulas and terminology. Do not force categories that do not apply. Every concept needing explanation must have a useful detail field and separate children for important parts. " +
+      "Return JSON shaped like: {\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Thorough explanation\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise explanation\",\"children\":[{\"name\":\"Important property\",\"detail\":\"Further explanation\"}]}]}]}. " +
+      "Prefer meaningful coverage over arbitrary branch counts. Never stop after three children merely for brevity. Do not repeat information already present in context.",
+      { maxOutputTokens: 12000, googleSearch: mode === "internet", returnResponse: true }
     );
-    const parsed = parseJSON(output);
+    const parsed = parseJSON(response.text || "");
     const normalized = normalizeMindMap({ topic, branches: parsed.branches }, topic);
-    res.json({ status: "success", branches: normalized.branches });
+    const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const sources = groundingChunks
+      .map((chunk) => chunk.web)
+      .filter((web) => web?.uri && /^https?:\/\//i.test(web.uri))
+      .map((web) => ({ title: cleanText(web.title, 300) || web.uri, url: web.uri }))
+      .filter((source, index, all) => all.findIndex((item) => item.url === source.url) === index);
+    res.json({ status: "success", branches: normalized.branches, sources });
   } catch (error) {
-    sendAIError(res, error, "AI expansion failed:");
+    sendAIError(res, error, mode === "internet" ? "Internet AI expansion failed:" : "Source AI expansion failed:");
   }
 });
 
