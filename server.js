@@ -18,9 +18,25 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+function isPrivateNetworkOrigin(origin) {
+  try {
+    const hostname = new URL(origin).hostname;
+    return hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      /^(10|192\\.168)\\./.test(hostname) ||
+      /^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+    // Allow non-browser requests and explicitly configured deployment origins.
+    // Also allow private LAN origins so phones on the same Wi-Fi can reach
+    // the developer's local API server.
+    if (!origin || allowedOrigins.length === 0 ||
+        allowedOrigins.includes(origin) || isPrivateNetworkOrigin(origin)) {
       return callback(null, true);
     }
     return callback(new Error("This website is not allowed to use the AI service."));
