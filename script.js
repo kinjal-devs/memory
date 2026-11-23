@@ -1184,7 +1184,7 @@ function makeMindMapFromAI(aiMap) {
     let id = 2;
 
     function addTreeItem(item, parentId) {
-        if (newNodes.length >= 2500) return;
+        if (newNodes.length >= 5000) return;
         const value = typeof item === "string" ? { name: item } : (item || {});
         const title = String(value.name || value.title || value.text || "").trim();
         if (!title) return;
@@ -1200,7 +1200,7 @@ function makeMindMapFromAI(aiMap) {
         });
 
         const explanation = String(value.detail || value.content || value.explanation || "").trim();
-        if (explanation && newNodes.length < 2500) {
+        if (explanation && newNodes.length < 5000) {
             newNodes.push({ id: id++, parent: thisId, text: explanation, type: "detail", expanded: false, isDetail: true });
         }
         (Array.isArray(value.children) ? value.children : []).forEach(child => addTreeItem(child, thisId));
@@ -1321,7 +1321,7 @@ async function generateAIExpansion() {
         });
         let added = 0;
         function appendExpandedItem(item, parentId) {
-            if (nodes.length >= 2500) return;
+            if (nodes.length >= 5000) return;
             const value = typeof item === "string" ? { name: item } : (item || {});
             const title = String(value.name || value.title || value.text || "").trim();
             if (!title) return;
@@ -1335,7 +1335,7 @@ async function generateAIExpansion() {
             });
             added++;
             const explanation = String(value.detail || value.content || value.explanation || "").trim();
-            if (explanation && nodes.length < 2500) {
+            if (explanation && nodes.length < 5000) {
                 nodes.push({
                     id: nextId++,
                     parent: itemId,
