@@ -326,45 +326,34 @@ function renderMap() {
 ===================================== */
 
 function calculatePositions(id, depth, y) {
-
     const node = nodes.find(n => n.id === id);
-
     if (!node) return y;
 
+    const height = getNodeHeight(node);
     const children = nodes.filter(n => n.parent === id);
 
     if (!node.expanded || children.length === 0) {
-
-        positions[id] = {
-            x: depth * LEVEL_GAP,
-            y: y
-        };
-
-        return y + NODE_GAP;
+        positions[id] = { x: depth * LEVEL_GAP, y: y + height / 2 };
+        return y + height + NODE_GAP;
     }
 
+    const startY = y;
     children.forEach(child => {
-
-        y = calculatePositions(
-            child.id,
-            depth + 1,
-            y
-        );
-
+        y = calculatePositions(child.id, depth + 1, y);
     });
 
     const firstChild = positions[children[0].id];
-
-    const lastChild = positions[
-        children[children.length - 1].id
-    ];
-
+    const lastChild = positions[children[children.length - 1].id];
+    const childSpan = Math.max(height, y - startY - NODE_GAP);
+    const childCenter = (firstChild.y + lastChild.y) / 2;
     positions[id] = {
         x: depth * LEVEL_GAP,
-        y: (firstChild.y + lastChild.y) / 2
+        y: childSpan > (y - startY - NODE_GAP)
+            ? startY + childSpan / 2
+            : childCenter
     };
 
-    return y;
+    return startY + Math.max(y - startY - NODE_GAP, height) + NODE_GAP;
 }
 
 
@@ -408,39 +397,49 @@ function getNodeDepth(node) {
     return depth;
 }
 
-function wrapNodeLabel(value, maxChars = 22, maxLines = 2) {
-    const words = String(value || "").trim().split(/\s+/).filter(Boolean);
+function wrapNodeLabel(value, maxChars = 34) {
+    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
     const lines = [];
     let line = "";
     words.forEach(word => {
+        // Break unusually long words rather than hiding their remaining text.
+        while (word.length > maxChars) {
+            if (line) {
+                lines.push(line);
+                line = "";
+            }
+            lines.push(word.slice(0, maxChars));
+            word = word.slice(maxChars);
+        }
         const candidate = line ? line + " " + word : word;
-        if (candidate.length <= maxChars || !line) line = candidate;
-        else { lines.push(line); line = word; }
+        if (candidate.length <= maxChars) line = candidate;
+        else {
+            if (line) lines.push(line);
+            line = word;
+        }
     });
     if (line) lines.push(line);
-    const fullText = words.join(" ");
-    if (lines.length > maxLines) {
-        lines.length = maxLines;
-        const lastIndex = maxLines - 1;
-        lines[lastIndex] = lines[lastIndex].slice(0, maxChars - 1) + "…";
-    } else if (lines.join(" ").length < fullText.length) {
-        const lastIndex = lines.length - 1;
-        lines[lastIndex] = lines[lastIndex].slice(0, maxChars - 1) + "…";
-    }
-    return lines;
+    return lines.length ? lines : [""];
 }
+
+function getNodeHeight(node) {
+    const lines = wrapNodeLabel(node.text).length;
+    return Math.max(NODE_HEIGHT, lines * 14 + 22);
+}
+
 
 function drawNode(node, x, y) {
     const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
     const depth = getNodeDepth(node);
+    const height = getNodeHeight(node);
     group.setAttribute("class", "node level-" + Math.min(depth, 3) +
         (node.parent === null ? " root" : "") +
         (selectedNode === node.id ? " selected" : ""));
-    group.setAttribute("transform", `translate(${x - NODE_WIDTH / 2}, ${y - NODE_HEIGHT / 2})`);
+    group.setAttribute("transform", `translate(${x - NODE_WIDTH / 2}, ${y - height / 2})`);
 
     const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     rect.setAttribute("width", NODE_WIDTH);
-    rect.setAttribute("height", NODE_HEIGHT);
+    rect.setAttribute("height", height);
     group.appendChild(rect);
 
     const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
@@ -451,11 +450,13 @@ function drawNode(node, x, y) {
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
     const lines = wrapNodeLabel(node.text);
-    label.setAttribute("y", lines.length === 1 ? NODE_HEIGHT / 2 + 4 : 16);
+    const lineHeight = 14;
+    const firstY = height / 2 - ((lines.length - 1) * lineHeight) / 2 + 4;
+    label.setAttribute("y", firstY);
     lines.forEach((line, index) => {
         const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
         tspan.setAttribute("x", 12);
-        if (index > 0) tspan.setAttribute("dy", 14);
+        if (index > 0) tspan.setAttribute("dy", lineHeight);
         tspan.textContent = line;
         label.appendChild(tspan);
     });
@@ -465,14 +466,14 @@ function drawNode(node, x, y) {
     if (children.length > 0) {
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", NODE_WIDTH - 12);
-        circle.setAttribute("cy", NODE_HEIGHT / 2);
+        circle.setAttribute("cy", height / 2);
         circle.setAttribute("r", 8);
         circle.setAttribute("class", "expand-circle");
         group.appendChild(circle);
 
         const symbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
         symbol.setAttribute("x", NODE_WIDTH - 12);
-        symbol.setAttribute("y", NODE_HEIGHT / 2 + 1);
+        symbol.setAttribute("y", height / 2 + 1);
         symbol.setAttribute("class", "expand-symbol");
         symbol.textContent = node.expanded ? "−" : "+";
         group.appendChild(symbol);
@@ -638,11 +639,11 @@ function fitToScreen() {
     );
 
     const minY = Math.min(
-        ...visibleNodes.map(p => p.y - NODE_HEIGHT / 2)
+        ...visibleNodes.map(p => p.y - getNodeHeight(nodes.find(n => positions[n.id] === p) || { text: "" }) / 2)
     );
 
     const maxY = Math.max(
-        ...visibleNodes.map(p => p.y + NODE_HEIGHT / 2)
+        ...visibleNodes.map(p => p.y + getNodeHeight(nodes.find(n => positions[n.id] === p) || { text: "" }) / 2)
     );
 
     const mapWidth = maxX - minX;
