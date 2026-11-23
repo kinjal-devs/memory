@@ -355,13 +355,16 @@ function getSubtreeHeight(node) {
 
 function getStraightColumnX(depth, nodeWidth) {
     if (depth === 0) return 0;
+
+    // Place each column after the full width of the previous column.
+    // This keeps wide nodes from overlapping adjacent depth levels.
     let x = (columnWidths[0] || NODE_MIN_WIDTH) / 2 + LEVEL_GAP;
+
     for (let level = 1; level < depth; level++) {
-        x += (columnWidths[level] || NODE_MIN_WIDTH) / 2
-            + LEVEL_GAP
-            + (columnWidths[level + 1] || NODE_MIN_WIDTH) / 2;
+        x += (columnWidths[level] || NODE_MIN_WIDTH) + LEVEL_GAP;
     }
-    return x;
+
+    return x + (columnWidths[depth] || nodeWidth || NODE_MIN_WIDTH) / 2;
 }
 
 function placeStraightSubtree(node, depth, centerY) {
