@@ -85,6 +85,9 @@ body {
   pointer-events:none;
 }
  .node .expand-circle { fill:#21152f; stroke:#bd9af7; stroke-width:1.1; }
+.node .definition-circle { fill:#21152f; stroke:#c6a7f2; stroke-width:1.1; cursor:pointer; }
+.node .definition-symbol { fill:#fff; font-family:Georgia,serif; font-size:12px; font-style:italic; font-weight:700; text-anchor:middle; dominant-baseline:middle; cursor:pointer; pointer-events:all; }
+.node .definition-circle:hover { fill:#604586; stroke:#eadcff; }
 .node .expand-symbol {
   fill:#fff;
   font-size:13px;
