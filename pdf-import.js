@@ -6,8 +6,8 @@
 (function () {
     "use strict";
 
-    const MAX_PDF_PAGES = 80;
-    const MAX_EXTRACTED_PDF_CHARS = 80000;
+    const MAX_PDF_PAGES = 200;
+    const MAX_EXTRACTED_PDF_CHARS = 200000;
 
     function getElement(id) {
         const element = document.getElementById(id);
@@ -69,7 +69,10 @@
             data: new Uint8Array(buffer)
         }).promise;
         const pageTexts = [];
-        const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
+        if (pdf.numPages > MAX_PDF_PAGES) {
+            throw new Error("This PDF has " + pdf.numPages + " pages. The current importer supports up to " + MAX_PDF_PAGES + " pages; split the document into smaller parts so no pages are skipped.");
+        }
+        const pageCount = pdf.numPages;
         const pagesNeedingOCR = [];
         let currentOCRPage = 0;
 
@@ -120,7 +123,11 @@
             }
         }
 
-        return pageTexts.join("\n").slice(0, MAX_EXTRACTED_PDF_CHARS);
+        const extractedText = pageTexts.map((pageText, index) => "[PAGE " + (index + 1) + "]\\n" + pageText).join("\\n\\n");
+        if (extractedText.length > MAX_EXTRACTED_PDF_CHARS) {
+            throw new Error("This PDF contains more extracted text than the current 200,000-character limit. Split it into smaller sections so the end of your notes is not silently omitted.");
+        }
+        return extractedText;
     }
 
     async function createMap() {
