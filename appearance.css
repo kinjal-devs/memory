@@ -58,6 +58,9 @@ body {
 .node.level-1 rect { fill:#292334; stroke:#79658f; }
 .node.level-2 rect { fill:#30243e; stroke:#896caf; }
 .node.level-3 rect { fill:#251e32; stroke:#71598f; }
+.node.level-4 rect { fill:#211b2c; stroke:#8065a6; }
+.node.level-5 rect { fill:#1d1927; stroke:#70568f; }
+.node.level-6 rect { fill:#191621; stroke:#624a80; }
 .node.root rect { fill:#3a2c4c; stroke:#b99bdf; stroke-width:1.35; }
 .node.detail rect { fill:#39294d; stroke:#9c7ac4; }
 .node:hover rect { stroke:#d0b5ff; stroke-width:1.5; }
