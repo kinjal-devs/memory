@@ -204,7 +204,7 @@ app.post("/api/summarize", async (req, res) => {
 
   try {
     // Split long class notes into manageable sections to avoid oversized AI requests.
-    const chunks = text.match(/[\\s\\S]{1,12000}/g) || [];
+    const chunks = text.match(/[\s\S]{1,12000}/g) || [];
     const sectionSummaries = [];
     for (let index = 0; index < chunks.length; index++) {
       const section = await askAI(
