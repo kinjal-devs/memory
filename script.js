@@ -5,8 +5,8 @@
 const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
 // Compact, readable layout tuned for desktop and mobile canvases.
-const LEVEL_GAP = 45; // horizontal gap between depth columns
-const NODE_GAP = 25; // vertical gap between sibling topics
+const LEVEL_GAP = 58; // extra horizontal room so connector branches remain visible
+const NODE_GAP = 46; // vertical separation between sibling subtrees and their connector branches
 const NODE_MIN_WIDTH = 126;
 const NODE_MAX_WIDTH = 268;
 const NODE_HEIGHT = 38;
