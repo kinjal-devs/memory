@@ -1098,7 +1098,7 @@ function makeMindMapFromAI(aiMap, sourceText = "") {
             text: title,
             detail: "",
             type: String(value.type || "concept"),
-            expanded: false
+            expanded: true
         });
 
         const explanation = String(value.detail || value.content || value.explanation || "").trim();
