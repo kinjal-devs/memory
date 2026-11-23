@@ -1312,7 +1312,8 @@ async function extractTextFromPDF(file, onProgress = () => {}) {
     const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
     const pageTexts = [];
     const maxPages = Math.min(pdf.numPages, 40);
-    const needsOCR = [];\n    let currentOCRPage = 0;
+    const needsOCR = [];
+    let currentOCRPage = 0;
 
     // First use embedded/selectable text. Only scanned or nearly-empty pages need OCR.
     for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
@@ -1335,7 +1336,6 @@ async function extractTextFromPDF(file, onProgress = () => {}) {
             worker = await window.Tesseract.createWorker("eng", 1, {
                 logger: (message) => {
                     if (message.status === "recognizing text") {
-                        const pageIndex = Math.max(0, needsOCR.indexOf(currentOCRPage));
                         const percent = Math.round((message.progress || 0) * 100);
                         onProgress("Reading scanned page " + currentOCRPage + " of " + maxPages + " (" + percent + "%)...");
                     }
