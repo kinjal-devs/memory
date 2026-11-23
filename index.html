@@ -13,31 +13,45 @@
     <header class="header">
       <div class="header-left">
         <button class="back-button" onclick="history.back()" aria-label="Go back">←</button>
-
+        <div class="brand-mark" aria-hidden="true">✦</div>
         <div class="header-title">Mind Map</div>
       </div>
-
-      <div class="header-right">
-        <button class="header-button primary-button" onclick="newMap()">+ New Map</button>
-
-        <button class="header-button" onclick="addSubtopic()">
-          + Subtopic
-        </button>
-
-        <button class="header-button" onclick="editTopic()">Edit topic</button>
-
-        <button class="header-button" onclick="exportMap()">Export</button>
-
-        <button class="header-button" onclick="openAIGenerator()"> AI Generate </button>
-
-        <button class="header-button" onclick="expandTopicWithAI()"> ✨ AI Expand </button>\n\n        <button class="header-button" onclick="openAIExplain()"> AI Explain </button>\n\n        <button class="header-button" onclick="openAIImport()"> PDF / Notes </button>
-       
-        <button class="header-button" onclick="deleteCurrentMap()"> Delete Map </button>
-
-        <button class="header-button" onclick="renameCurrentMap()"> Rename Map </button>
-
-      </div>
+      <nav class="header-right desktop-navigation" aria-label="Main navigation">
+        <button class="header-button nav-home" onclick="fitToScreen()">Home</button>
+        <button class="header-button" onclick="openSavedMaps()">My Maps</button>
+        <button class="header-button primary-button" onclick="newMap()">+ Create Map</button>
+        <button class="header-button" onclick="openAIImport()">PDF / Notes</button>
+        <button class="header-button" onclick="openAIGenerator()">AI Generate</button>
+        <button class="header-button" onclick="toggleMoreMenu()">More ⋯</button>
+      </nav>
     </header>
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button class="mobile-nav-item active" onclick="fitToScreen()" aria-label="Home"><span class="mobile-nav-icon">⌂</span><span>Home</span></button>
+      <button class="mobile-nav-item" onclick="openSavedMaps()" aria-label="My Maps"><span class="mobile-nav-icon">▤</span><span>My Maps</span></button>
+      <button class="mobile-nav-item mobile-create-item" onclick="newMap()" aria-label="Create map"><span class="mobile-create-icon">+</span><span>Create</span></button>
+      <button class="mobile-nav-item" onclick="openAIImport()" aria-label="PDF and Notes"><span class="mobile-nav-icon">▧</span><span>Notes</span></button>
+      <button class="mobile-nav-item" onclick="toggleMoreMenu()" aria-label="More tools"><span class="mobile-nav-icon">⋯</span><span>More</span></button>
+    </nav>
+    <div id="savedMapsModal" class="nav-modal" aria-hidden="true">
+      <div class="nav-modal-card" role="dialog" aria-modal="true" aria-labelledby="savedMapsTitle">
+        <div class="nav-modal-heading"><div><p class="nav-eyebrow">YOUR WORKSPACE</p><h2 id="savedMapsTitle">My Maps</h2></div><button class="nav-modal-close" onclick="closeSavedMaps()" aria-label="Close">×</button></div>
+        <div id="savedMapsList" class="saved-maps-list"></div>
+      </div>
+    </div>
+    <div id="moreToolsModal" class="nav-modal more-tools-modal" aria-hidden="true">
+      <div class="nav-modal-card" role="dialog" aria-modal="true" aria-labelledby="moreToolsTitle">
+        <div class="nav-modal-heading"><div><p class="nav-eyebrow">WORKSPACE TOOLS</p><h2 id="moreToolsTitle">More tools</h2></div><button class="nav-modal-close" onclick="toggleMoreMenu(false)" aria-label="Close">×</button></div>
+        <div class="more-tools-grid">
+          <button onclick="addSubtopic();toggleMoreMenu(false)">＋ Add subtopic</button>
+          <button onclick="editTopic();toggleMoreMenu(false)">✎ Edit topic</button>
+          <button onclick="exportMap();toggleMoreMenu(false)">⇩ Export map</button>
+          <button onclick="expandTopicWithAI();toggleMoreMenu(false)">✦ AI Expand</button>
+          <button onclick="openAIExplain();toggleMoreMenu(false)">ⓘ AI Explain</button>
+          <button onclick="renameCurrentMap();toggleMoreMenu(false)">Rename map</button>
+          <button class="danger-tool" onclick="deleteCurrentMap();toggleMoreMenu(false)">Delete map</button>
+        </div>
+      </div>
+    </div>
 
     <main class="workspace">
       <svg id="canvas">
