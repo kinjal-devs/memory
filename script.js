@@ -266,7 +266,8 @@ function renderMap() {
     columnWidths = [];
     calculateMindMapPositions(root);
 
-    // Draw separate smooth top-down connectors from parent bottom to child top.
+    // Draw clean, straight, top-down connectors: one vertical stem,
+    // a horizontal branch, and individual vertical drops to each child.
     const makePath = d => {
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", d);
@@ -280,19 +281,33 @@ function renderMap() {
         const parentPosition = positions[parent.id];
         if (!parentPosition) return;
 
-        nodes.filter(child =>
+        const children = nodes.filter(child =>
             child.parent === parent.id &&
             !isDetailNode(child) &&
             isVisible(child) &&
             positions[child.id]
-        ).forEach(child => {
-            const childPosition = positions[child.id];
-            const startX = parentPosition.x;
-            const startY = parentPosition.y + parentPosition.height / 2;
-            const endX = childPosition.x;
-            const endY = childPosition.y - childPosition.height / 2;
-            const controlY = startY + Math.max(24, (endY - startY) * 0.52);
-            makePath(`M ${startX} ${startY} C ${startX} ${controlY}, ${endX} ${controlY}, ${endX} ${endY}`);
+        ).sort((a, b) => positions[a.id].x - positions[b.id].x);
+
+        if (!children.length) return;
+
+        const startX = parentPosition.x;
+        const startY = parentPosition.y + parentPosition.height / 2;
+        const childTops = children.map(child =>
+            positions[child.id].y - positions[child.id].height / 2
+        );
+        const junctionY = startY + Math.max(18, (Math.min(...childTops) - startY) / 2);
+        const firstX = positions[children[0].id].x;
+        const lastX = positions[children[children.length - 1].id].x;
+
+        if (children.length === 1) {
+            makePath(`M ${startX} ${startY} V ${childTops[0]}`);
+            return;
+        }
+
+        makePath(`M ${startX} ${startY} V ${junctionY} M ${firstX} ${junctionY} H ${lastX}`);
+        children.forEach((child, index) => {
+            const childX = positions[child.id].x;
+            makePath(`M ${childX} ${junctionY} V ${childTops[index]}`);
         });
     });
 
