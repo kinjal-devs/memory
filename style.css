@@ -107,9 +107,9 @@ body {
 .connection {
   fill: none;
   stroke: #8b5cf6;
-  stroke-width: 2;
+  stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: 0.75;
+  opacity: 0.62;
 }
 
 /* NODES */
