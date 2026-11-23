@@ -510,7 +510,7 @@ function drawNode(node, x, y) {
     }
 
     const definition = getNodeDetail(node);
-    if (definition) {
+    if (definition && depth < 2) {
         const infoCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         infoCircle.setAttribute("cx", width - (nodes.some(item => item.parent === node.id && !isDetailNode(item)) ? 31 : 13));
         infoCircle.setAttribute("cy", height / 2);
