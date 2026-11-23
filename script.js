@@ -283,24 +283,10 @@ function renderMap() {
         const goesRight = c.x >= p.x;
         const startX = p.x + (goesRight ? p.width / 2 : -p.width / 2);
         const endX = c.x + (goesRight ? -c.width / 2 : c.width / 2);
+        const startY = p.y;
         const endY = c.y;
-
-        // Give each sibling its own attachment point on the parent edge.
-        // This prevents all child connectors from emerging from one crowded spot.
-        const siblings = nodes.filter(item => item.parent === parent.id && isVisible(item));
-        const siblingIndex = siblings.findIndex(item => item.id === node.id);
-        const spread = Math.min(36, Math.max(0, p.height - 18));
-        const startY = p.y + (siblings.length > 1
-            ? ((siblingIndex / (siblings.length - 1)) - 0.5) * spread
-            : 0);
-
-        // Orthogonal elbows make the parent-to-child relationship easy to follow.
-        // Offset each elbow slightly so sibling lines do not sit on top of one another.
-        const gapWidth = Math.abs(endX - startX);
-        const elbowOffset = siblings.length > 1
-            ? ((siblingIndex / (siblings.length - 1)) - 0.5) * Math.min(18, gapWidth * 0.25)
-            : 0;
-        const middleX = startX + (endX - startX) * 0.5 + (goesRight ? elbowOffset : -elbowOffset);
+        const bend = Math.max(30, Math.abs(endX - startX) * 0.46);
+        const controlX = startX + (goesRight ? bend : -bend);
 
         const path = document.createElementNS(
             "http://www.w3.org/2000/svg",
@@ -310,9 +296,9 @@ function renderMap() {
         path.setAttribute(
             "d",
             `M ${startX} ${startY}
-             H ${middleX}
-             V ${endY}
-             H ${endX}`
+             C ${controlX} ${startY},
+               ${controlX} ${endY},
+               ${endX} ${endY}`
         );
 
         path.setAttribute("class", "connection");
