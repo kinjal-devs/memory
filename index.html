@@ -143,13 +143,9 @@
       </button>
     </div>
     <div id="aiExpandSourcePanel" class="ai-expand-panel" hidden>
-      <p class="ai-helper-text">Your original PDF or notes will be used when available. You can also paste notes or upload a PDF.</p>
-      <label class="ai-field-label" for="aiExpandSourceText">Study notes</label>
-      <textarea id="aiExpandSourceText" rows="5" placeholder="Paste the relevant notes here..."></textarea>
-      <label class="ai-field-label" for="aiExpandSourceFile">Or upload a PDF</label>
-      <input id="aiExpandSourceFile" type="file" accept="application/pdf">
+      <p class="ai-helper-text">I'll reuse the PDF or notes already saved with this mind map. Older maps will use their existing mind-map content. No re-upload or PDF scan is needed.</p>
       <div class="ai-modal-buttons">
-        <button type="button" onclick="generateAIExpansion('source')">Expand from source</button>
+        <button type="button" onclick="generateAIExpansion('source')">Expand from my source</button>
         <button type="button" class="secondary" onclick="backToAIExpandChoices()">Back</button>
       </div>
     </div>
