@@ -40,24 +40,31 @@ body {
   background-image:radial-gradient(var(--map-grid) .8px,transparent .8px);
   background-size:20px 20px;
 }
-.connection { stroke:var(--map-line); stroke-width:1.7; opacity:.86; }
+.connection {
+  fill:none;
+  stroke:#9b7bd8;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  opacity:.82;
+}
 .node { cursor:pointer; }
 .node rect {
   fill:#211a2d;
-  stroke:#604586;
-  stroke-width:1.1;
-  rx:7;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.28));
+  stroke:#59436f;
+  stroke-width:1;
+  rx:8;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));
 }
-.node.level-1 rect { fill:#282039; stroke:#7656a8; }
-.node.level-2 rect { fill:#33234b; stroke:#9369ce; }
-.node.level-3 rect { fill:#241d38; stroke:#8065bb; }
-.node.root rect { fill:#392650; stroke:#b58af5; stroke-width:1.6; }
-.node:hover rect { stroke:#d0b5ff; stroke-width:1.8; }
+.node.level-1 rect { fill:#292334; stroke:#79658f; }
+.node.level-2 rect { fill:#30243e; stroke:#896caf; }
+.node.level-3 rect { fill:#251e32; stroke:#71598f; }
+.node.root rect { fill:#3a2c4c; stroke:#b99bdf; stroke-width:1.35; }
+.node.detail rect { fill:#39294d; stroke:#9c7ac4; }
+.node:hover rect { stroke:#d0b5ff; stroke-width:1.5; }
 .node.selected rect {
   stroke:#e1ccff;
-  stroke-width:2.2;
-  filter:drop-shadow(0 0 8px rgba(155,114,232,.35));
+  stroke-width:1.8;
+  filter:drop-shadow(0 0 7px rgba(155,114,232,.3));
 }
 .node text.node-label {
   fill:#f3efff;
@@ -67,10 +74,10 @@ body {
   pointer-events:none;
 }
 .node.root text.node-label { fill:#fff; font-weight:700; }
-.node .expand-circle { fill:#21152f; stroke:#bd9af7; stroke-width:1.2; }
+ .node .expand-circle { fill:#21152f; stroke:#bd9af7; stroke-width:1.1; }
 .node .expand-symbol {
   fill:#fff;
-  font-size:12px;
+  font-size:13px;
   font-weight:700;
   text-anchor:middle;
   dominant-baseline:middle;
