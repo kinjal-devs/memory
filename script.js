@@ -398,7 +398,7 @@ function getNodeDepth(node) {
 }
 
 function wrapNodeLabel(value, maxChars = 34) {
-    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
+    const words = String(value || "").trim().split(/\s+/).filter(Boolean);
     const lines = [];
     let line = "";
     words.forEach(word => {
@@ -638,13 +638,13 @@ function fitToScreen() {
         ...visibleNodes.map(p => p.x + NODE_WIDTH / 2)
     );
 
-    const minY = Math.min(
-        ...visibleNodes.map(p => p.y - getNodeHeight(nodes.find(n => positions[n.id] === p) || { text: "" }) / 2)
-    );
+    const positionedNodes = Object.entries(positions).map(([id, position]) => ({
+        ...position,
+        height: getNodeHeight(nodes.find(node => node.id === Number(id)) || { text: "" })
+    }));
 
-    const maxY = Math.max(
-        ...visibleNodes.map(p => p.y + getNodeHeight(nodes.find(n => positions[n.id] === p) || { text: "" }) / 2)
-    );
+    const minY = Math.min(...positionedNodes.map(p => p.y - p.height / 2));
+    const maxY = Math.max(...positionedNodes.map(p => p.y + p.height / 2));
 
     const mapWidth = maxX - minX;
     const mapHeight = maxY - minY;
