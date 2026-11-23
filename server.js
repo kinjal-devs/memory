@@ -91,8 +91,8 @@ function normalizeMindMap(data, fallbackTopic) {
   const topic = cleanText(data?.topic, 160) || fallbackTopic;
   const sourceBranches = Array.isArray(data?.branches) ? data.branches : [];
   let count = 0;
-  function normalizeNode(item, depth = 1) {
-    if (count >= 600 || depth > 8) return null;
+  function normalizeNode(item) {
+    if (count >= 600) return null;
     const object = typeof item === "string" ? { name: item } : (item || {});
     const name = cleanText(object.name || object.title || object.text, 220);
     if (!name) return null;
@@ -106,7 +106,7 @@ function normalizeMindMap(data, fallbackTopic) {
     const children = Array.isArray(object.children) ? object.children : [];
     for (const child of children) {
       if (count >= 600) break;
-      const normalized = normalizeNode(child, depth + 1);
+      const normalized = normalizeNode(child);
       if (normalized) node.children.push(normalized);
     }
     return node;
