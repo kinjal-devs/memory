@@ -99,7 +99,7 @@ function normalizeMindMap(data, fallbackTopic) {
     count += 1;
     const node = {
       name,
-      detail: cleanText(object.detail || object.content || object.explanation, 1800),
+      detail: cleanText(object.detail || object.content || object.explanation, 6000),
       type: cleanText(object.type, 30) || "concept",
       children: []
     };
@@ -114,7 +114,7 @@ function normalizeMindMap(data, fallbackTopic) {
   const branches = [];
   for (const branch of sourceBranches) {
     if (count >= 600) break;
-    const normalized = normalizeNode(branch, 1);
+    const normalized = normalizeNode(branch);
     if (normalized) branches.push(normalized);
   }
   if (!branches.length) throw new Error("Gemini did not return any usable branches.");
