@@ -6,8 +6,8 @@
 (function () {
     "use strict";
 
-    const MAX_PDF_PAGES = 40;
-    const MAX_EXTRACTED_PDF_CHARS = 30000;
+    const MAX_PDF_PAGES = 80;
+    const MAX_EXTRACTED_PDF_CHARS = 80000;
 
     function getElement(id) {
         const element = document.getElementById(id);
