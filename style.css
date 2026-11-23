@@ -628,3 +628,16 @@ body {
   opacity: .6;
   cursor: wait;
 }
+
+
+/* Readable expanded definitions */
+.node .node-description {
+  font-size: 13px;
+  font-weight: 400;
+  fill: #d8cde8;
+}
+@media (max-width: 600px) {
+  .node .node-description {
+    font-size: 15px;
+  }
+}
