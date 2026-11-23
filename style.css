@@ -631,7 +631,7 @@ body {
 
 /* Readable expanded definitions */
 .node .node-description {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 400;
   fill: #d8cde8;
 }
