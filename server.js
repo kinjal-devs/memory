@@ -92,20 +92,20 @@ function normalizeMindMap(data, fallbackTopic) {
   const sourceBranches = Array.isArray(data?.branches) ? data.branches : [];
   let count = 0;
   function normalizeNode(item) {
-    if (count >= 600) return null;
+    if (count >= 2500) return null;
     const object = typeof item === "string" ? { name: item } : (item || {});
     const name = cleanText(object.name || object.title || object.text, 220);
     if (!name) return null;
     count += 1;
     const node = {
       name,
-      detail: cleanText(object.detail || object.content || object.explanation, 6000),
+      detail: cleanText(object.detail || object.content || object.explanation, 12000),
       type: cleanText(object.type, 30) || "concept",
       children: []
     };
     const children = Array.isArray(object.children) ? object.children : [];
     for (const child of children) {
-      if (count >= 600) break;
+      if (count >= 2500) break;
       const normalized = normalizeNode(child);
       if (normalized) node.children.push(normalized);
     }
@@ -163,35 +163,26 @@ app.post("/api/generate-map", async (req, res) => {
   }
 });
 
-// Expand a selected node into new child branches and subtopics.
+// Expand a selected node into a detailed recursive subtree.
 app.post("/api/expand-topic", async (req, res) => {
   const topic = cleanText(req.body?.topic, 300);
-  const context = cleanText(req.body?.context, 3000);
-  const depth = Math.min(3, Math.max(1, Number(req.body?.depth) || 2));
+  const context = cleanText(req.body?.context, 8000);
   if (!topic) return res.status(400).json({ error: "Select a topic to expand." });
   if (!requireAI(res)) return;
 
   try {
     const output = await askAI(
-      "You expand mind-map nodes. Return only valid JSON with concise labels. Do not repeat the selected topic or its existing information.",
-      "Expand this selected topic: " + JSON.stringify(topic) + ". Context: " +
+      "You are an expert subject teacher and recursive knowledge-map architect. Return only valid JSON, without markdown fences. Expand the requested concept into a genuinely detailed learning structure. Do not summarise the entire topic into a few broad labels. Use precise, non-repetitive headings and put a full, clear explanation in detail fields. Split distinct facts into distinct child nodes. Do not impose a fixed number of branches or a fixed nesting depth. Continue while the concept has meaningful sub-concepts. Avoid invented facts and explain uncertainty rather than guessing.",
+      "Expand this selected mind-map node: " + JSON.stringify(topic) + ". Existing map context: " +
       JSON.stringify(context || "No additional context") + ". " +
-      "Create " + (depth === 1 ? "3-5 direct child topics" : "3-5 child topics, each with 2-3 subtopics") + ". " +
-      "Return JSON: {\"branches\":[{\"name\":\"Child topic\",\"children\":[\"Detail 1\",\"Detail 2\"]}]}.",
-      { maxOutputTokens: 2500 }
+      "Create all relevant direct branches and recursively expand them. Where relevant, include separate branches for definition, purpose, principles, characteristics, types or classification, components, working or mechanism, stages or steps, examples, applications, advantages, limitations, comparisons, formulas, terminology and related concepts. Do not force categories that do not apply. Every concept that needs explanation must have a useful detail field; also create separate children for important parts of that explanation so the user can explore them independently. " +
+      "Return this recursive JSON shape: {\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Thorough student-friendly explanation\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise definition and explanation\",\"children\":[{\"name\":\"Important property\",\"detail\":\"Further explanation\"}]}]}]}. " +
+      "Prefer meaningful coverage over arbitrary branch counts. Never stop after three children merely for brevity. Do not repeat information already present in the context.",
+      { maxOutputTokens: 12000 }
     );
     const parsed = parseJSON(output);
-    const branches = (Array.isArray(parsed.branches) ? parsed.branches : [])
-      .slice(0, 6)
-      .map((branch) => ({
-        name: cleanText(branch?.name, 120),
-        children: (Array.isArray(branch?.children) ? branch.children : [])
-          .map((child) => cleanText(typeof child === "string" ? child : child?.name, 120))
-          .filter(Boolean).slice(0, 6)
-      }))
-      .filter((branch) => branch.name);
-    if (!branches.length) throw new Error("No branches returned.");
-    res.json({ status: "success", branches });
+    const normalized = normalizeMindMap({ topic, branches: parsed.branches }, topic);
+    res.json({ status: "success", branches: normalized.branches });
   } catch (error) {
     sendAIError(res, error, "AI expansion failed:");
   }
