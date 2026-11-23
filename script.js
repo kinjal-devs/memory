@@ -280,13 +280,14 @@ function renderMap() {
 
         if (!p || !c) return;
 
-        const goesRight = c.x >= p.x;
-        const startX = p.x + (goesRight ? p.width / 2 : -p.width / 2);
-        const endX = c.x + (goesRight ? -c.width / 2 : c.width / 2);
+        // The layout is strictly left-to-right, so every child connector
+        // leaves the right edge of its parent and enters the left edge of the child.
+        // A continuous orthogonal path avoids curves that can visually miss nodes.
+        const startX = p.x + p.width / 2;
+        const endX = c.x - c.width / 2;
         const startY = p.y;
         const endY = c.y;
-        const bend = Math.max(30, Math.abs(endX - startX) * 0.46);
-        const controlX = startX + (goesRight ? bend : -bend);
+        const middleX = startX + (endX - startX) / 2;
 
         const path = document.createElementNS(
             "http://www.w3.org/2000/svg",
@@ -296,9 +297,9 @@ function renderMap() {
         path.setAttribute(
             "d",
             `M ${startX} ${startY}
-             C ${controlX} ${startY},
-               ${controlX} ${endY},
-               ${endX} ${endY}`
+             H ${middleX}
+             V ${endY}
+             H ${endX}`
         );
 
         path.setAttribute("class", "connection");
