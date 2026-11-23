@@ -555,7 +555,7 @@ function drawNode(node, x, y) {
         group.appendChild(infoCircle);
 
         const infoSymbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        infoSymbol.setAttribute("x", width - (childrenHasVisiblePlaceholder(node) ? 31 : 13));
+        infoSymbol.setAttribute("x", width - (nodes.some(item => item.parent === node.id && !isDetailNode(item)) ? 31 : 13));
         infoSymbol.setAttribute("y", height / 2 + 1);
         infoSymbol.setAttribute("class", "definition-symbol");
         infoSymbol.textContent = "i";
