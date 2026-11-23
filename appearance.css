@@ -77,6 +77,13 @@ body {
   pointer-events:none;
 }
 .node.root text.node-label { fill:#fff; font-weight:700; }
+.node text.node-description {
+  fill:#cbb9e8;
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  font-size:10px;
+  font-weight:400;
+  pointer-events:none;
+}
  .node .expand-circle { fill:#21152f; stroke:#bd9af7; stroke-width:1.1; }
 .node .expand-symbol {
   fill:#fff;
