@@ -1055,79 +1055,35 @@ function closeAIGenerator() {
 async function generateMapFromAI() {
     const input = document.getElementById("aiTopicInput");
     const topic = input.value.trim();
+    const generateButton = document.getElementById("aiGenerateButton")
+        || document.querySelector("#aiGeneratorModal .ai-modal-buttons button");
 
     if (!topic) {
         alert("Please enter a topic.");
         return;
     }
 
-    const generateButton = document.querySelector(
-        ".ai-modal-buttons button"
-    );
-
-    generateButton.disabled = true;
-    generateButton.textContent = "Generating...";
+    if (generateButton) {
+        generateButton.disabled = true;
+        generateButton.textContent = "Generating...";
+    }
 
     try {
         const aiMap = await generateAIMap(topic);
+        if (!aiMap) throw new Error("The AI did not return a mind map.");
 
-        if (!aiMap) return;
-
-        nodes = [];
-        nextId = 1;
-
-        const rootId = nextId++;
-
-        nodes.push({
-            id: rootId,
-            parent: null,
-            text: aiMap.topic,
-            expanded: true
-        });
-
-        aiMap.branches.forEach(branch => {
-            const branchId = nextId++;
-
-            nodes.push({
-                id: branchId,
-                parent: rootId,
-                text: branch.name,
-                expanded: true
-            });
-
-            branch.children.forEach(child => {
-                nodes.push({
-                    id: nextId++,
-                    parent: branchId,
-                    text: child,
-                    expanded: true
-                });
-            });
-        });
-
-        currentMapId = Date.now();
-
-        maps.push({
-            id: currentMapId,
-            title: aiMap.topic,
-            nodes: JSON.parse(JSON.stringify(nodes)),
-            nextId
-        });
-
-        saveMaps();
-
-        selectedNode = null;
-
-        renderMap();
-        fitToScreen();
+        // Use the same recursive converter as PDF/notes imports. This preserves
+        // nested children and creates separate, expandable explanation nodes.
+        makeMindMapFromAI(aiMap);
         closeAIGenerator();
-
     } catch (error) {
-        console.error(error);
-        alert("Something went wrong while creating the mind map.");
+        console.error("Mind map generation failed:", error);
+        alert(error.message || "Something went wrong while creating the mind map.");
     } finally {
-        generateButton.disabled = false;
-        generateButton.textContent = "Generate";
+        if (generateButton) {
+            generateButton.disabled = false;
+            generateButton.textContent = "Generate";
+        }
     }
 }
 function expandTopicWithAI() {
