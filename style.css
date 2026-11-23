@@ -657,3 +657,51 @@ body {
 .ai-expand-sources a { color: #c4a7ff; text-decoration: underline; }
 .ai-expand-cancel { margin-top: 14px; }
 @media (max-width: 560px) { .ai-expand-choices { grid-template-columns: 1fr; } .ai-expand-choice { min-height: auto; } }
+
+
+/* Top-to-bottom concept-map hierarchy */
+.connection {
+  stroke: #9870df;
+  stroke-width: 1.8;
+  opacity: .72;
+}
+
+.node.main-topic rect {
+  fill: #21182e;
+  stroke: #8b63c7;
+  stroke-width: 1.7;
+}
+
+.node.main-topic text.node-label {
+  fill: #eee4ff;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.node.sub-topic rect {
+  fill: #191520;
+  stroke: #594274;
+  stroke-width: 1.45;
+}
+
+.node.sub-topic text.node-label {
+  fill: #e8def6;
+  font-weight: 550;
+}
+
+.node.detail-topic rect {
+  fill: #15131a;
+  stroke: #393044;
+  stroke-width: 1.25;
+}
+
+.node.detail-topic text.node-label {
+  fill: #d8cde8;
+  font-weight: 450;
+}
+
+.node.main-topic:hover rect,
+.node.sub-topic:hover rect,
+.node.detail-topic:hover rect {
+  stroke: #b99aff;
+}
