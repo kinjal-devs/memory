@@ -340,7 +340,7 @@ function getNodeDepth(node) {
 }
 
 function wrapNodeLabel(value, maxChars = 22, maxLines = 2) {
-    const words = String(value || "").trim().split(/\\s+/).filter(Boolean);
+    const words = String(value || "").trim().split(/\s+/).filter(Boolean);
     const lines = [];
     let line = "";
     words.forEach(word => {
