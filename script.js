@@ -387,13 +387,13 @@ function getNodeDetail(node) {
     return String(node.detail || (detailChild && detailChild.text) || "").trim();
 }
 
-// Top-down tidy-tree layout: every hierarchy level gets its own row,
-// and each expanded subtree receives a compact horizontal lane.
-const TOPIC_GAP_X = 34;
-const TOPIC_GAP_Y = 72;
-let subtreeWidths = new Map();
-let levelHeights = [];
-let levelY = [];
+// Left-to-right hierarchical layout: each depth occupies a column,
+// while sibling topics are stacked vertically and kept with their own subtree.
+const TOPIC_GAP_X = 96;
+const TOPIC_GAP_Y = 30;
+let subtreeHeights = new Map();
+let levelWidths = [];
+let levelX = [];
 
 function getVisibleChildren(node) {
     return node.expanded
@@ -401,31 +401,31 @@ function getVisibleChildren(node) {
         : [];
 }
 
-function measureTopDownTree(node, depth) {
+function measureHorizontalTree(node, depth) {
     const ownWidth = getNodeWidth(node);
     const ownHeight = getNodeHeight(node);
-    levelHeights[depth] = Math.max(levelHeights[depth] || 0, ownHeight);
+    levelWidths[depth] = Math.max(levelWidths[depth] || 0, ownWidth);
     const children = getVisibleChildren(node);
-    let childrenWidth = 0;
+    let childrenHeight = 0;
 
     if (children.length) {
-        const widths = children.map(child => measureTopDownTree(child, depth + 1));
-        childrenWidth = widths.reduce((sum, width) => sum + width, 0)
-            + TOPIC_GAP_X * (widths.length - 1);
+        const heights = children.map(child => measureHorizontalTree(child, depth + 1));
+        childrenHeight = heights.reduce((sum, height) => sum + height, 0)
+            + TOPIC_GAP_Y * (heights.length - 1);
     }
 
-    const totalWidth = Math.max(ownWidth, childrenWidth);
-    subtreeWidths.set(node.id, totalWidth);
-    return totalWidth;
+    const totalHeight = Math.max(ownHeight, childrenHeight);
+    subtreeHeights.set(node.id, totalHeight);
+    return totalHeight;
 }
 
-function placeTopDownSubtree(node, depth, left) {
+function placeHorizontalSubtree(node, depth, top) {
     const width = getNodeWidth(node);
     const height = getNodeHeight(node);
-    const subtreeWidth = subtreeWidths.get(node.id) || width;
+    const subtreeHeight = subtreeHeights.get(node.id) || height;
     positions[node.id] = {
-        x: left + subtreeWidth / 2,
-        y: levelY[depth],
+        x: levelX[depth],
+        y: top + subtreeHeight / 2,
         width,
         height
     };
@@ -433,33 +433,32 @@ function placeTopDownSubtree(node, depth, left) {
     const children = getVisibleChildren(node);
     if (!children.length) return;
 
-    const childrenWidth = children.reduce(
-        (sum, child) => sum + (subtreeWidths.get(child.id) || getNodeWidth(child)), 0
-    ) + TOPIC_GAP_X * (children.length - 1);
+    const childrenHeight = children.reduce(
+        (sum, child) => sum + (subtreeHeights.get(child.id) || getNodeHeight(child)), 0
+    ) + TOPIC_GAP_Y * (children.length - 1);
 
-    let cursorX = left + (subtreeWidth - childrenWidth) / 2;
+    let cursorY = top + (subtreeHeight - childrenHeight) / 2;
     children.forEach(child => {
-        const childWidth = subtreeWidths.get(child.id) || getNodeWidth(child);
-        placeTopDownSubtree(child, depth + 1, cursorX);
-        cursorX += childWidth + TOPIC_GAP_X;
+        const childHeight = subtreeHeights.get(child.id) || getNodeHeight(child);
+        placeHorizontalSubtree(child, depth + 1, cursorY);
+        cursorY += childHeight + TOPIC_GAP_Y;
     });
 }
 
 function calculateMindMapPositions(root) {
-    subtreeWidths = new Map();
-    levelHeights = [];
-    levelY = [];
-    const totalWidth = measureTopDownTree(root, 0);
+    subtreeHeights = new Map();
+    levelWidths = [];
+    levelX = [];
+    const totalHeight = measureHorizontalTree(root, 0);
 
-    let nextY = 0;
-    levelHeights.forEach((height, depth) => {
-        levelY[depth] = nextY + height / 2;
-        nextY += height + TOPIC_GAP_Y;
+    let nextX = 0;
+    levelWidths.forEach((width, depth) => {
+        levelX[depth] = nextX + width / 2;
+        nextX += width + TOPIC_GAP_X;
     });
 
-    placeTopDownSubtree(root, 0, -totalWidth / 2);
+    placeHorizontalSubtree(root, 0, -totalHeight / 2);
 }
-
 
 /* =====================================
    NODE VISIBILITY
