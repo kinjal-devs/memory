@@ -160,6 +160,22 @@
         <textarea id="aiNotesInput" rows="6" placeholder="Paste your notes, chapter text, or study material..."></textarea>
         <label class="ai-field-label" for="aiPdfInput">Or upload a PDF</label>
         <input id="aiPdfInput" type="file" accept="application/pdf,.pdf" />
+        <div class="ai-focus-panel">
+          <h3>What should the map focus on?</h3>
+          <p>Select multiple areas. Complete detailed explanation is selected by default.</p>
+          <div id="aiImportFocusOptions" class="ai-focus-options">
+            <label><input type="checkbox" value="Complete detailed explanation" checked /> Complete detailed explanation</label>
+            <label><input type="checkbox" value="Definitions and terminology" /> Definitions and terminology</label>
+            <label><input type="checkbox" value="Formulas and equations" /> Formulas and equations</label>
+            <label><input type="checkbox" value="Important concepts and subtopics" /> Important concepts and subtopics</label>
+            <label><input type="checkbox" value="Examples and applications" /> Examples and applications</label>
+            <label><input type="checkbox" value="Step-by-step processes" /> Step-by-step processes</label>
+            <label><input type="checkbox" value="Key points and facts" /> Key points and facts</label>
+            <label><input type="checkbox" value="Exam preparation" /> Exam preparation</label>
+          </div>
+          <label class="ai-custom-focus-label" for="aiImportCustomFocus">Additional focus (optional)</label>
+          <textarea id="aiImportCustomFocus" rows="2" placeholder="Anything specific you want included?"></textarea>
+        </div>
         <p id="aiImportStatus" class="ai-status-message">PDF text is extracted automatically. Scanned pages are read with OCR (English).</p>
         <div class="ai-modal-buttons">
           <button id="aiImportGenerateButton" onclick="createMapFromNotes()">Create mind map</button>
