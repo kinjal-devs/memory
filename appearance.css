@@ -149,7 +149,7 @@ body {
 .more-tools-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
 .more-tools-grid button {
   min-height:46px; padding:10px; border:1px solid #493568; border-radius:11px;
-  background:#211a30; color:#eee5ff; font:600 12px inherit; cursor:pointer;
+  background:#211a30; color:#eee5ff; font:inherit; font-size:12px; font-weight:600; cursor:pointer;
 }
 .more-tools-grid button:hover { background:#302044; border-color:#9b72e8; }
 .more-tools-grid .danger-tool { color:#e7b6c6; border-color:#694052; }
@@ -180,7 +180,7 @@ body {
   .mobile-nav-item {
     display:flex; flex:1; min-width:0; flex-direction:column; align-items:center;
     justify-content:center; gap:3px; border:0; background:transparent;
-    color:#a99abf; font:600 10px inherit; cursor:pointer;
+    color:#a99abf; font:inherit; font-size:10px; font-weight:600; cursor:pointer;
   }
   .mobile-nav-icon { font-size:22px; line-height:23px; }
   .mobile-nav-item.active { color:#d6b5ff; }
