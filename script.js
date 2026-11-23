@@ -450,6 +450,7 @@ function drawNode(node, x, y) {
     const width = getNodeWidth(node);
     group.setAttribute("class", "node level-" + Math.min(depth, 3) +
         (node.parent === null ? " root" : "") +
+        (node.isDetail || node.type === "detail" ? " detail" : "") +
         (selectedNode === node.id ? " selected" : ""));
     group.setAttribute("transform", `translate(${x - width / 2}, ${y - height / 2})`);
 
