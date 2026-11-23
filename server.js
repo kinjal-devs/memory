@@ -47,11 +47,13 @@ function parseJSON(output) {
     .replace(/^\uFEFF/, "")
     .replace(/^\s*```(?:json)?\s*/i, "")
     .replace(/\s*```\s*$/, "");
-  const first = text.indexOf("{");
-  const last = text.lastIndexOf("}");
-  if (first < 0 || last <= first) {
-    throw new Error("Gemini returned an invalid structured response.");
-  }
+  const objectStart = text.indexOf("{");
+  const arrayStart = text.indexOf("[");
+  const starts = [objectStart, arrayStart].filter(index => index >= 0);
+  if (!starts.length) throw new Error("Gemini returned an invalid structured response.");
+  const first = Math.min(...starts);
+  const last = first === arrayStart ? text.lastIndexOf("]") : text.lastIndexOf("}");
+  if (last <= first) throw new Error("Gemini returned an incomplete JSON response.");
   return JSON.parse(text.slice(first, last + 1));
 }
 
@@ -150,15 +152,29 @@ app.post("/api/generate-map", async (req, res) => {
 
   try {
     const output = await askAI(
-      "You are an expert teacher and knowledge-structuring assistant. Return only valid JSON, no markdown fences. Be accurate, detailed, non-repetitive and do not omit important learning points. Build a genuinely recursive tree with concise headings and useful detail fields.",
-      "Create a comprehensive study mind map about: " + JSON.stringify(topic) + ". " +
+      "You are an expert teacher and recursive mind-map architect. Follow the requested hierarchy exactly. Return ONLY valid JSON: a top-level array, with no markdown fences or extra commentary. Every node must use the same recursive children structure. Be accurate, comprehensive, non-repetitive, and faithful to the topic and selected focus.",
+      "Organize this topic into a multi-level hierarchical mind map: " + JSON.stringify(topic) + ". " +
       "Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". " +
       "Additional instruction: " + JSON.stringify(customFocus || "None") + ". " +
-      "Return JSON shaped like: {\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main concept\",\"type\":\"concept\",\"detail\":\"Short explanation when useful\",\"children\":[{\"name\":\"Subtopic\",\"type\":\"definition\",\"detail\":\"Clear explanation\",\"children\":[{\"name\":\"Further detail or example\",\"type\":\"example\",\"detail\":\"Useful specifics\"}]}]}]}. " +
-      `STRICT TOPIC-NAME RULE: Every node in the topic/branch structure must have ONLY its concise keyword or concept name in the name field. Never add definitions, descriptions, explanations, processes, formulas, types, classifications, steps, examples, or other related wording to a topic name. A topic name such as "K-Map" must remain exactly "K-Map"—do not create titles such as "K-Map Working", "K-Map Process", or "K-Map Formula" as separate peer topics. Put all information related to that keyword inside its children and descendants. For example, under "K-Map", create child nodes such as "Definition", "Types", "Grouping Rules", "Working Process", "Formulas", and "Examples"; put individual steps or details beneath the relevant child. Top-level branches must be only the important main keywords/concepts. Supporting information must always be nested under the keyword it belongs to, never promoted to a peer main topic. Keep every node title short and keyword-only; put explanations in detail. Include all relevant source-supported details, avoid duplicates, and do not force irrelevant categories or invent syllabus content. Do not impose a fixed number of children or a fixed depth.`,
+      "CLASSIFICATION RULES: (1) Each top-level array item is a KEY POINT: a short, recognizable 2–6 word label for a distinct major area. Keep key points few and distinct. (2) Use recursive stages of unlimited depth. Add another children level whenever a topic has meaningful sub-concepts, parts, methods, steps, or distinct layers. Never stop automatically at Stage 2 or Stage 3. (3) Do not create extra levels for trivial one-line facts; put those in the node's info field. (4) Keep every keyword/title concise and recognizable. Put explanations in info, not in titles. (5) Keep related information under the most specific parent; do not promote a subtopic to a sibling of the concept it belongs to. (6) Avoid duplicate, irrelevant, or invented branches. Include useful definitions, types, components, processes, examples, applications, advantages, limitations, and formulas only when relevant. " +
+      "STRICT OUTPUT FORMAT: Return exactly an array shaped like this, recursively: [{\"id\":\"kebab-case-id\",\"keyword\":\"Key Point Title\",\"info\":\"Optional brief overview\",\"children\":[{\"id\":\"kebab-case-id\",\"title\":\"Stage 1 Sub-topic Title\",\"info\":\"Optional explanation\",\"children\":[{\"id\":\"kebab-case-id\",\"title\":\"Stage 2 Sub-topic Title\",\"info\":\"Optional explanation\",\"children\":[]}]}]}]. Every child at every depth must have id, title, info, and children. Use an empty children array only when that node has no meaningful subtopics. Generate as many levels as the material genuinely requires; there is NO fixed depth limit.",
       { maxOutputTokens: 16000 }
     );
-    res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), topic) });
+    const parsed = parseJSON(output);
+    if (!Array.isArray(parsed)) throw new Error("Gemini did not return the required mind-map array.");
+    function convertRecursiveNode(item, isRoot = false) {
+      const value = item && typeof item === "object" ? item : {};
+      return {
+        name: cleanText(isRoot ? value.keyword : (value.title || value.keyword), 220),
+        detail: cleanText(value.info, 12000),
+        type: "concept",
+        children: (Array.isArray(value.children) ? value.children : [])
+          .map(child => convertRecursiveNode(child, false))
+          .filter(child => child.name)
+      };
+    }
+    const branches = parsed.map(item => convertRecursiveNode(item, true)).filter(item => item.name);
+    res.json({ status: "success", mindMap: normalizeMindMap({ topic, branches }, topic) });
   } catch (error) {
     sendAIError(res, error, "Mind map generation failed:");
   }
