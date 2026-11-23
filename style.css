@@ -718,3 +718,28 @@ body {
     font-size: 18px;
   }
 }
+
+
+/* Interactive left-to-right topic columns and readable definition cards */
+.node .node-description {
+  font-size: 19px;
+  line-height: 1.25;
+  fill: #eee7fa;
+}
+
+.node.detail-topic rect {
+  fill: #17131f;
+  stroke: #594274;
+}
+
+.connection {
+  stroke: #9870df;
+  stroke-width: 1.9;
+  opacity: .76;
+}
+
+@media (max-width: 600px) {
+  .node .node-description {
+    font-size: 18px;
+  }
+}
