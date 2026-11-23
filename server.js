@@ -253,7 +253,7 @@ app.post("/api/summarize", async (req, res) => {
 // Turn text extracted from a PDF into an editable mind map.
 // PDF text extraction happens in the browser; the server does not store the uploaded file.
 app.post("/api/pdf-to-map", async (req, res) => {
-  const text = cleanText(req.body?.text, 30000);
+  const text = cleanText(req.body?.text, 80000);
   const filename = cleanText(req.body?.filename, 160) || "Uploaded PDF";
   const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
   const customFocus = cleanText(req.body?.customFocus, 500);
@@ -266,8 +266,8 @@ app.post("/api/pdf-to-map", async (req, res) => {
       "Create an accurate mind map from this PDF content. File: " + JSON.stringify(filename) + ". " +
       "Preserve the document's hierarchy and every important heading, definition, concept, process step, formula, syntax item, example, comparison and factual note. Do not turn several distinct points into one broad node. Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
       "Return a recursive JSON tree: {\"topic\":\"Document topic\",\"branches\":[{\"name\":\"Main concept\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Subtopic\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Further note\"}]}]}]}. " +
-      "Create as many meaningful branches and nested notes as the PDF requires. No fixed branch count, no three-child limit and no fixed depth. Put a complete, concise but sufficiently detailed explanation in each node's detail field; the app will reveal that explanation only when its parent node is expanded. Keep individual definitions, examples and steps separate. Preserve important source details and use only the PDF content.\\n\\nPDF text:\\n" + text,
-      { maxOutputTokens: 12000 }
+      "Create a complete recursive learning map, not a summary. Include every distinct meaningful heading, concept, sub-concept, definition, classification, characteristic, component, process step, formula, syntax item, example, application, comparison and factual note supported by the PDF. Use as many branches and nested levels as the document requires; do not stop after three branches and do not impose a fixed depth. For every major concept, create separate child nodes for its definition, explanation, properties, types, steps, examples and applications when present in the source. Put a thorough student-friendly explanation in each node's detail field, and split the explanation into smaller child nodes wherever it contains multiple separate ideas. Preserve the source's terminology and hierarchy. Never merge unrelated facts into one broad node, never pad with repeated points, and never add outside information.\\n\\nPDF text:\\n" + text,
+      { maxOutputTokens: 16000 }
     );
     res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), filename.replace(/\.pdf$/i, "")) });
   } catch (error) {
