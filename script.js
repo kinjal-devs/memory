@@ -478,12 +478,15 @@ function drawNode(node, x, y) {
         symbol.textContent = node.expanded ? "−" : "+";
         group.appendChild(symbol);
 
-        circle.addEventListener("click", event => {
+        const toggleNode = event => {
             event.stopPropagation();
             selectedNode = node.id;
             node.expanded = !node.expanded;
             renderMap();
-        });
+        };
+        circle.addEventListener("click", toggleNode);
+        symbol.style.pointerEvents = "all";
+        symbol.addEventListener("click", toggleNode);
     }
 
     group.addEventListener("click", event => {
@@ -948,13 +951,13 @@ function initializeMindMap() {
         // Restore the original starter map without deleting any saved entries.
         nodes = [
             { id: 1, parent: null, text: "Main Topic", expanded: true },
-            { id: 2, parent: 1, text: "Topic 1", expanded: true },
-            { id: 3, parent: 1, text: "Topic 2", expanded: true },
-            { id: 4, parent: 1, text: "Topic 3", expanded: true },
-            { id: 5, parent: 2, text: "Subtopic 1", expanded: true },
-            { id: 6, parent: 2, text: "Subtopic 2", expanded: true },
-            { id: 7, parent: 3, text: "Subtopic 3", expanded: true },
-            { id: 8, parent: 3, text: "Subtopic 4", expanded: true }
+            { id: 2, parent: 1, text: "Topic 1", expanded: false },
+            { id: 3, parent: 1, text: "Topic 2", expanded: false },
+            { id: 4, parent: 1, text: "Topic 3", expanded: false },
+            { id: 5, parent: 2, text: "Subtopic 1", expanded: false },
+            { id: 6, parent: 2, text: "Subtopic 2", expanded: false },
+            { id: 7, parent: 3, text: "Subtopic 3", expanded: false },
+            { id: 8, parent: 3, text: "Subtopic 4", expanded: false }
         ];
         nextId = 9;
         selectedNode = null;
@@ -1315,7 +1318,7 @@ async function generateAIExpansion() {
                 id: branchId,
                 parent: node.id,
                 text: branch.name,
-                expanded: true
+                expanded: false
             });
             added++;
             (branch.children || []).forEach((child) => {
@@ -1323,7 +1326,7 @@ async function generateAIExpansion() {
                     id: nextId++,
                     parent: branchId,
                     text: child,
-                    expanded: true
+                    expanded: false
                 });
                 added++;
             });
