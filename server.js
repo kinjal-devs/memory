@@ -155,7 +155,7 @@ app.post("/api/generate-map", async (req, res) => {
       "Additional instruction: " + JSON.stringify(customFocus || "None") + ". " +
       "Return JSON shaped like: {\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main concept\",\"type\":\"concept\",\"detail\":\"Short explanation when useful\",\"children\":[{\"name\":\"Subtopic\",\"type\":\"definition\",\"detail\":\"Clear explanation\",\"children\":[{\"name\":\"Further detail or example\",\"type\":\"example\",\"detail\":\"Useful specifics\"}]}]}]}. " +
       "Create as many meaningful branches and nested levels as the subject needs: usually 7-12 main branches where appropriate, several subtopics under each, and deeper notes for definitions, syntax, formulas, examples, processes and comparisons. Do not stop at three notes. Do not impose a fixed number of children or a fixed depth. Include all relevant details, but do not force irrelevant categories or invent syllabus content. Use separate nodes for separate facts. Keep node headings short; put explanations in detail. Avoid duplicates.",
-      { maxOutputTokens: 12000 }
+      { maxOutputTokens: 16000 }
     );
     res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), topic) });
   } catch (error) {
