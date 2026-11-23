@@ -171,9 +171,6 @@ app.post("/api/expand-topic", async (req, res) => {
   const mode = req.body?.mode === "internet" ? "internet" : "source";
   const sourceText = cleanText(req.body?.sourceText, 180000);
   if (!topic) return res.status(400).json({ error: "Select a topic to expand." });
-  if (mode === "source" && !sourceText) {
-    return res.status(400).json({ error: "Add or select study material before expanding from Your Source." });
-  }
   if (!requireAI(res)) return;
 
   try {
@@ -186,10 +183,10 @@ app.post("/api/expand-topic", async (req, res) => {
       " Return only valid JSON, without markdown fences. Create a genuinely detailed recursive learning structure with precise headings and full, student-friendly explanations. Split distinct facts into distinct child nodes. Do not impose a fixed number of branches or nesting depth.",
       "Expand this selected mind-map node: " + JSON.stringify(topic) + ". Existing map context: " +
       JSON.stringify(context || "No additional context") + ". " +
-      (mode === "source" ? "STUDY SOURCE MATERIAL:\n" + sourceText + "\n\n" : "") +
+      (mode === "source" ? "STUDY SOURCE MATERIAL (existing saved source or selected-topic map content):\n" + String(sourceText || context).slice(0, 36000) + "\n\n" : "") +
       "Create all relevant direct branches and recursively expand them. Where relevant, include definition, purpose, principles, characteristics, types, components, working, stages, examples, applications, advantages, limitations, comparisons, formulas and terminology. Do not force categories that do not apply. Every concept needing explanation must have a useful detail field and separate children for important parts. " +
       "Return JSON shaped like: {\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Thorough explanation\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise explanation\",\"children\":[{\"name\":\"Important property\",\"detail\":\"Further explanation\"}]}]}]}. " +
-      "Prefer meaningful coverage over arbitrary branch counts. Never stop after three children merely for brevity. Do not repeat information already present in context.",
+      "When the source supports it, create 5 to 8 distinct direct branches. Do not invent branches to hit a number. Expand each major branch with useful sub-branches and definitions. Do not return only one or two broad headings when the source contains several separate concepts. Do not repeat information already present in context.",
       { maxOutputTokens: 12000, googleSearch: mode === "internet", returnResponse: true }
     );
     const parsed = parseJSON(response.text || "");
