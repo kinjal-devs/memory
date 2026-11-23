@@ -1303,19 +1303,65 @@ function closeAIImport() {
     document.getElementById("aiImportModal").style.display = "none";
 }
 
-async function extractTextFromPDF(file) {
+async function extractTextFromPDF(file, onProgress = () => {}) {
     if (!window.pdfjsLib) {
         throw new Error("PDF reader could not load. Refresh the page and try again.");
     }
+
     const buffer = await file.arrayBuffer();
     const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
     const pageTexts = [];
     const maxPages = Math.min(pdf.numPages, 40);
+    const needsOCR = [];\n    let currentOCRPage = 0;
+
+    // First use embedded/selectable text. Only scanned or nearly-empty pages need OCR.
     for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+        onProgress("Reading PDF page " + pageNumber + " of " + maxPages + "...");
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
-        pageTexts.push(content.items.map((item) => item.str || "").join(" "));
+        const extracted = content.items.map((item) => item.str || "").join(" ").trim();
+        pageTexts.push(extracted);
+        if (extracted.length < 30) needsOCR.push(pageNumber);
     }
+
+    if (needsOCR.length) {
+        if (!window.Tesseract) {
+            throw new Error("OCR could not load. Check your internet connection, refresh the page, and try again.");
+        }
+
+        onProgress("Scanned pages detected. Starting OCR...");
+        let worker;
+        try {
+            worker = await window.Tesseract.createWorker("eng", 1, {
+                logger: (message) => {
+                    if (message.status === "recognizing text") {
+                        const pageIndex = Math.max(0, needsOCR.indexOf(currentOCRPage));
+                        const percent = Math.round((message.progress || 0) * 100);
+                        onProgress("Reading scanned page " + currentOCRPage + " of " + maxPages + " (" + percent + "%)...");
+                    }
+                }
+            });
+
+            for (const pageNumber of needsOCR) {
+                currentOCRPage = pageNumber;
+                onProgress("Preparing OCR for scanned page " + pageNumber + " of " + maxPages + "...");
+                const page = await pdf.getPage(pageNumber);
+                const viewport = page.getViewport({ scale: 2 });
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d", { willReadFrequently: true });
+                await page.render({ canvasContext: context, viewport }).promise;
+                const result = await worker.recognize(canvas);
+                pageTexts[pageNumber - 1] = result.data.text || "";
+                canvas.width = 0;
+                canvas.height = 0;
+            }
+        } finally {
+            if (worker) await worker.terminate();
+        }
+    }
+
     return pageTexts.join("\n").slice(0, 30000);
 }
 
@@ -1343,7 +1389,7 @@ async function createMapFromNotes() {
             status.textContent = "Extracting text from your PDF...";
             const extractedText = await extractTextFromPDF(file);
             if (extractedText.trim().length < 50) {
-                throw new Error("This PDF has no selectable text. Scanned-PDF OCR is not included yet.");
+                throw new Error("We could not read enough text from this PDF. Try a clearer scan or paste the notes directly.");
             }
             status.textContent = "Creating a mind map from the PDF...";
             result = await mindMapAIRequest("/api/pdf-to-map", {
