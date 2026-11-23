@@ -5,9 +5,9 @@
 const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
 // Compact, readable layout tuned for desktop and mobile canvases.
-const LEVEL_GAP = 235;
+const LEVEL_GAP = 320;
 const NODE_GAP = 50;
-const NODE_WIDTH = 200;
+const NODE_WIDTH = 280;
 const NODE_HEIGHT = 42;
 
 let offsetX = 0;
@@ -397,7 +397,7 @@ function getNodeDepth(node) {
     return depth;
 }
 
-function wrapNodeLabel(value, maxChars = 34) {
+function wrapNodeLabel(value, maxChars = 40) {
     const words = String(value || "").trim().split(/\s+/).filter(Boolean);
     const lines = [];
     let line = "";
@@ -1216,10 +1216,11 @@ function makeMindMapFromAI(aiMap) {
     fitToScreen();
 }
 
-function getGenerationFocus() {
-    const focus = Array.from(document.querySelectorAll("#aiFocusOptions input[type='checkbox']:checked"))
+function getGenerationFocus(source = "topic") {
+    const prefix = source === "import" ? "aiImport" : "ai";
+    const focus = Array.from(document.querySelectorAll("#" + prefix + "FocusOptions input[type='checkbox']:checked"))
         .map(input => input.value);
-    const customFocus = (document.getElementById("aiCustomFocus")?.value || "").trim();
+    const customFocus = (document.getElementById(prefix + "CustomFocus")?.value || "").trim();
     return { focus, customFocus };
 }
 
