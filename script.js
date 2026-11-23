@@ -1068,3 +1068,309 @@ function expandTopicWithAI() {
 function closeAIExpand() {
     document.getElementById("aiExpandModal").style.display = "none";
 }
+
+/* =====================================
+   COMPLETE AI TOOLKIT
+   Set window.MINDMAP_API_BASE to the deployed API origin when the
+   frontend and API are hosted on different domains.
+===================================== */
+
+const MINDMAP_API_BASE = String(window.MINDMAP_API_BASE || "").replace(/\/$/, "");
+
+async function mindMapAIRequest(path, payload) {
+    const response = await fetch(MINDMAP_API_BASE + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The AI request could not be completed.");
+    return data;
+}
+
+async function checkMindMapAI() {
+    const response = await fetch(MINDMAP_API_BASE + "/api/ai-status");
+    if (!response.ok) throw new Error("AI service is unavailable.");
+    return response.json();
+}
+
+function makeMindMapFromAI(aiMap) {
+    if (!aiMap || !Array.isArray(aiMap.branches)) {
+        throw new Error("The AI returned an incomplete mind map.");
+    }
+    const rootText = String(aiMap.topic || "New mind map").trim();
+    const rootId = 1;
+    const newNodes = [{ id: rootId, parent: null, text: rootText, expanded: true }];
+    let id = 2;
+
+    aiMap.branches.forEach((branch) => {
+        if (!branch || !String(branch.name || "").trim()) return;
+        const branchId = id++;
+        newNodes.push({
+            id: branchId,
+            parent: rootId,
+            text: String(branch.name).trim(),
+            expanded: true
+        });
+        (Array.isArray(branch.children) ? branch.children : []).forEach((child) => {
+            const label = String(child || "").trim();
+            if (!label) return;
+            newNodes.push({
+                id: id++,
+                parent: branchId,
+                text: label,
+                expanded: true
+            });
+        });
+    });
+
+    if (newNodes.length < 2) throw new Error("The AI did not return enough map content.");
+    nodes = newNodes;
+    nextId = id;
+    selectedNode = null;
+    currentMapId = Date.now();
+    maps.push({
+        id: currentMapId,
+        title: rootText,
+        nodes: JSON.parse(JSON.stringify(nodes)),
+        nextId
+    });
+    saveMaps();
+    renderMap();
+    fitToScreen();
+}
+
+async function generateAIMap(topic) {
+    const data = await mindMapAIRequest("/api/generate-map", { topic });
+    return data.mindMap;
+}
+
+async function openAIGenerator() {
+    closeCreateMenu();
+    const modal = document.getElementById("aiGeneratorModal");
+    const status = document.getElementById("aiStatus");
+    modal.style.display = "flex";
+    status.textContent = "Checking AI availability...";
+    try {
+        const data = await checkMindMapAI();
+        status.textContent = data.configured
+            ? "AI is connected and ready."
+            : "Backend is online, but its API key still needs configuration.";
+    } catch (error) {
+        status.textContent = "AI server is not connected. " + error.message;
+    }
+}
+
+async function generateMapFromAI() {
+    const input = document.getElementById("aiTopicInput");
+    const topic = input.value.trim();
+    if (!topic) {
+        alert("Please enter a topic.");
+        input.focus();
+        return;
+    }
+
+    const button = document.querySelector("#aiGeneratorModal .ai-modal-buttons button");
+    const status = document.getElementById("aiStatus");
+    button.disabled = true;
+    button.textContent = "Generating...";
+    status.textContent = "Building your mind map. This may take a moment.";
+
+    try {
+        const aiMap = await generateAIMap(topic);
+        makeMindMapFromAI(aiMap);
+        closeAIGenerator();
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("AI map generation:", error);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Generate";
+    }
+}
+
+function getSelectedNodeContext(node) {
+    const parent = nodes.find((item) => item.id === node.parent);
+    return parent ? "Parent topic: " + parent.text : "Main map topic";
+}
+
+function expandTopicWithAI() {
+    if (selectedNode === null) {
+        alert("Please select a topic first.");
+        return;
+    }
+    const node = nodes.find((item) => item.id === selectedNode);
+    if (!node) return;
+    document.getElementById("aiExpandModal").style.display = "flex";
+    document.getElementById("aiExpandStatus").textContent =
+        "Selected topic: " + node.text + ". Choose Expand to add AI-generated branches.";
+}
+
+function closeAIExpand() {
+    document.getElementById("aiExpandModal").style.display = "none";
+}
+
+async function generateAIExpansion() {
+    const node = nodes.find((item) => item.id === selectedNode);
+    if (!node) {
+        alert("Select a topic first.");
+        return;
+    }
+    const status = document.getElementById("aiExpandStatus");
+    const button = document.querySelector("#aiExpandModal .ai-modal-buttons button");
+    button.disabled = true;
+    button.textContent = "Expanding...";
+    status.textContent = "AI is developing this topic...";
+    try {
+        const data = await mindMapAIRequest("/api/expand-topic", {
+            topic: node.text,
+            context: getSelectedNodeContext(node),
+            depth: 2
+        });
+        let added = 0;
+        data.branches.forEach((branch) => {
+            const branchId = nextId++;
+            nodes.push({
+                id: branchId,
+                parent: node.id,
+                text: branch.name,
+                expanded: true
+            });
+            added++;
+            (branch.children || []).forEach((child) => {
+                nodes.push({
+                    id: nextId++,
+                    parent: branchId,
+                    text: child,
+                    expanded: true
+                });
+                added++;
+            });
+        });
+        node.expanded = true;
+        renderMap();
+        fitToScreen();
+        status.textContent = "Added " + added + " new topics.";
+        saveCurrentMap();
+        setTimeout(closeAIExpand, 700);
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("AI expansion:", error);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Expand";
+    }
+}
+
+function openAIExplain() {
+    if (selectedNode === null) {
+        alert("Select a topic first.");
+        return;
+    }
+    const node = nodes.find((item) => item.id === selectedNode);
+    if (!node) return;
+    document.getElementById("aiExplainModal").style.display = "flex";
+    document.getElementById("aiExplainTitle").textContent = "Explain: " + node.text;
+    document.getElementById("aiExplainContent").textContent = "Preparing explanation...";
+    requestAIExplanation(node);
+}
+
+async function requestAIExplanation(node) {
+    const content = document.getElementById("aiExplainContent");
+    try {
+        const data = await mindMapAIRequest("/api/explain-topic", {
+            topic: node.text,
+            context: getSelectedNodeContext(node)
+        });
+        content.textContent = data.explanation;
+    } catch (error) {
+        content.textContent = error.message;
+    }
+}
+
+function closeAIExplain() {
+    document.getElementById("aiExplainModal").style.display = "none";
+}
+
+function openAIImport() {
+    closeCreateMenu();
+    document.getElementById("aiImportModal").style.display = "flex";
+    document.getElementById("aiImportStatus").textContent =
+        "Paste study notes or choose a text-based PDF.";
+}
+
+function closeAIImport() {
+    document.getElementById("aiImportModal").style.display = "none";
+}
+
+async function extractTextFromPDF(file) {
+    if (!window.pdfjsLib) {
+        throw new Error("PDF reader could not load. Refresh the page and try again.");
+    }
+    const buffer = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+    const pageTexts = [];
+    const maxPages = Math.min(pdf.numPages, 40);
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pageTexts.push(content.items.map((item) => item.str || "").join(" "));
+    }
+    return pageTexts.join("\n").slice(0, 30000);
+}
+
+async function createMapFromNotes() {
+    const notes = document.getElementById("aiNotesInput").value.trim();
+    const fileInput = document.getElementById("aiPdfInput");
+    const file = fileInput.files && fileInput.files[0];
+    const status = document.getElementById("aiImportStatus");
+    const button = document.getElementById("aiImportGenerateButton");
+
+    if (!notes && !file) {
+        status.textContent = "Paste notes or select a PDF first.";
+        return;
+    }
+    if (file && file.type !== "application/pdf") {
+        status.textContent = "Please select a PDF file.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Processing...";
+    try {
+        let result;
+        if (file) {
+            status.textContent = "Extracting text from your PDF...";
+            const extractedText = await extractTextFromPDF(file);
+            if (extractedText.trim().length < 50) {
+                throw new Error("This PDF has no selectable text. Scanned-PDF OCR is not included yet.");
+            }
+            status.textContent = "Creating a mind map from the PDF...";
+            result = await mindMapAIRequest("/api/pdf-to-map", {
+                filename: file.name,
+                text: extractedText
+            });
+        } else {
+            status.textContent = "Summarising your notes and organising the topics...";
+            result = await mindMapAIRequest("/api/summarize", { text: notes });
+            const summary = document.getElementById("aiSummaryContent");
+            summary.textContent = result.summary || "Your notes have been organised into a mind map.";
+            document.getElementById("aiSummaryModal").style.display = "flex";
+            document.getElementById("aiSummaryTitle").textContent = result.title || "Notes summary";
+            document.getElementById("aiSummaryPoints").textContent =
+                (result.keyPoints || []).map((point) => "• " + point).join("\n");
+        }
+        makeMindMapFromAI(result.mindMap);
+        closeAIImport();
+    } catch (error) {
+        status.textContent = error.message;
+        console.error("AI notes/PDF import:", error);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Create mind map";
+    }
+}
+
+function closeAISummary() {
+    document.getElementById("aiSummaryModal").style.display = "none";
+}
