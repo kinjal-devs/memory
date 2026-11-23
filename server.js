@@ -221,6 +221,8 @@ app.post("/api/explain-topic", async (req, res) => {
 // Summarise pasted notes or extracted document text.
 app.post("/api/summarize", async (req, res) => {
   const text = cleanText(req.body?.text, 100000);
+  const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
+  const customFocus = cleanText(req.body?.customFocus, 500);
   if (text.length < 30) return res.status(400).json({ error: "Please provide at least 30 characters of text." });
   if (!requireAI(res)) return;
 
@@ -230,8 +232,8 @@ app.post("/api/summarize", async (req, res) => {
     const sectionSummaries = [];
     for (let index = 0; index < chunks.length; index++) {
       const section = await askAI(
-        "You are a careful study-notes assistant. Condense this section into concise factual notes. Preserve definitions, formulas, examples and important details. Do not invent information.",
-        "Summarise section " + (index + 1) + " of " + chunks.length + " in clear bullet points.\\n\\n" + chunks[index],
+        "You are a careful study-notes assistant. Extract structured, comprehensive factual notes from this section. Preserve every useful definition, formula, syntax example, code example, process step and important detail. Do not over-compress and do not invent information.",
+        "Create detailed organised notes for section " + (index + 1) + " of " + chunks.length + ". Keep distinct concepts separate and retain examples.\\n\\n" + chunks[index],
         { maxOutputTokens: 1800 }
       );
       sectionSummaries.push(section);
@@ -239,10 +241,10 @@ app.post("/api/summarize", async (req, res) => {
 
     const output = await askAI(
       "You are an expert study-notes summarizer. Return only valid JSON. Preserve important facts and do not invent information.",
-      "Combine these section notes into one coherent study guide. Return JSON with this shape: " +
-      "{\"title\":\"Short title\",\"summary\":\"A concise summary\",\"keyPoints\":[\"Point 1\",\"Point 2\"],\"mindMap\":{\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main idea\",\"children\":[\"Supporting detail\"]}]}}. " +
-      "Keep the mind map to 5-7 branches and 3-6 concise children per branch.\\n\\nSection notes:\\n" + sectionSummaries.join("\\n\\n"),
-      { maxOutputTokens: 5000 }
+      "Combine these section notes into a comprehensive study guide without dropping important facts. Apply these focus areas where relevant: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
+      "Return JSON with title, summary, keyPoints and mindMap. The mindMap must use a recursive tree: {\\\"topic\\\":\\\"Main topic\\\",\\\"branches\\\":[{\\\"name\\\":\\\"Concept\\\",\\\"detail\\\":\\\"Explanation\\\",\\\"children\\\":[{\\\"name\\\":\\\"Subtopic\\\",\\\"detail\\\":\\\"Explanation\\\",\\\"children\\\":[{\\\"name\\\":\\\"Further note\\\"}]}]}]}. " +
+      "Create as many meaningful branches and nested notes as needed by the source material. No fixed branch count, no three-child limit and no fixed depth. Keep definitions, formulas, syntax, examples and steps as separate notes. Use only source-supported information.\\n\\nSection notes:\\n" + sectionSummaries.join("\\n\\n"),
+      { maxOutputTokens: 12000 }
     );
     const parsed = parseJSON(output);
     res.json({
@@ -262,6 +264,8 @@ app.post("/api/summarize", async (req, res) => {
 app.post("/api/pdf-to-map", async (req, res) => {
   const text = cleanText(req.body?.text, 30000);
   const filename = cleanText(req.body?.filename, 160) || "Uploaded PDF";
+  const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
+  const customFocus = cleanText(req.body?.customFocus, 500);
   if (text.length < 50) return res.status(400).json({ error: "We could not find enough selectable text in this PDF." });
   if (!requireAI(res)) return;
 
