@@ -9,6 +9,7 @@ const LEVEL_GAP = 58; // extra horizontal room so connector branches remain visi
 const NODE_GAP = 46; // vertical separation between sibling subtrees and their connector branches
 const NODE_MIN_WIDTH = 126;
 const NODE_MAX_WIDTH = 268;
+const DEFINITION_NODE_WIDTH = 420;
 const NODE_HEIGHT = 38;
 let columnOffsets = [0];
 let columnWidths = [NODE_MIN_WIDTH];
@@ -348,8 +349,40 @@ function getNodeControlSpace(node) {
 }
 
 function getNodeWidth(node) {
+    const hasExpandedDefinition = !!(node.definitionExpanded && getNodeDetail(node));
+    if (hasExpandedDefinition) return DEFINITION_NODE_WIDTH;
+
     const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
     return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH + 42, longestLine * 6.2 + 30 + getNodeControlSpace(node)));
+}
+
+function getDefinitionLines(value, charsPerLine) {
+    const normalized = String(value || "").replace(/\s+/g, " ").trim();
+    if (!normalized) return [];
+
+    const sentences = normalized.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [normalized];
+    const useBullets = sentences.length > 2;
+
+    if (!useBullets) {
+        return wrapNodeLabel(normalized, charsPerLine).map(text => ({
+            text,
+            bullet: false,
+            continuation: false
+        }));
+    }
+
+    const lines = [];
+    sentences.forEach(sentence => {
+        const wrapped = wrapNodeLabel(sentence.trim(), Math.max(12, charsPerLine - 2));
+        wrapped.forEach((text, index) => {
+            lines.push({
+                text,
+                bullet: index === 0,
+                continuation: index > 0
+            });
+        });
+    });
+    return lines;
 }
 
 function isDetailNode(node) {
@@ -495,11 +528,11 @@ function wrapNodeLabel(value, maxChars = 40) {
 
 function getNodeHeight(node) {
     const width = getNodeWidth(node);
-    const charsPerLine = Math.max(14, Math.floor((width - 28 - getNodeControlSpace(node)) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 44) / 7));
     const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
     const detail = node.definitionExpanded ? getNodeDetail(node) : "";
-    const detailLines = detail ? wrapNodeLabel(detail, charsPerLine).length : 0;
-    return Math.max(NODE_HEIGHT, 16 + titleLines * 15 + (detailLines ? 8 + detailLines * 13 : 0) + 12);
+    const detailLines = detail ? getDefinitionLines(detail, Math.max(24, Math.floor((width - 40) / 7))).length : 0;
+    return Math.max(NODE_HEIGHT, 16 + titleLines * 17 + (detailLines ? 12 + detailLines * 19 : 0) + 14);
 }
 
 
@@ -523,18 +556,18 @@ function drawNode(node, x, y) {
     title.textContent = node.text;
     group.appendChild(title);
 
-    const charsPerLine = Math.max(14, Math.floor((width - 28 - getNodeControlSpace(node)) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 44) / 7));
     const titleLines = wrapNodeLabel(node.text, charsPerLine);
     const detailText = node.definitionExpanded ? getNodeDetail(node) : "";
-    const detailLines = detailText ? wrapNodeLabel(detailText, charsPerLine) : [];
+    const detailLines = detailText ? getDefinitionLines(detailText, Math.max(24, Math.floor((width - 40) / 7))) : [];
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
-    label.setAttribute("y", 16);
+    label.setAttribute("y", 18);
     titleLines.forEach((line, index) => {
         const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
         tspan.setAttribute("x", 12);
-        if (index > 0) tspan.setAttribute("dy", 15);
+        if (index > 0) tspan.setAttribute("dy", 17);
         tspan.textContent = line;
         label.appendChild(tspan);
     });
@@ -542,14 +575,15 @@ function drawNode(node, x, y) {
 
     if (detailLines.length) {
         const detailLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        detailLabel.setAttribute("x", 12);
-        detailLabel.setAttribute("y", 16 + titleLines.length * 15 + 8);
+        detailLabel.setAttribute("x", 16);
+        detailLabel.setAttribute("y", 18 + titleLines.length * 17 + 12);
         detailLabel.setAttribute("class", "node-description");
         detailLines.forEach((line, index) => {
             const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-            tspan.setAttribute("x", 12);
-            if (index > 0) tspan.setAttribute("dy", 13);
-            tspan.textContent = line;
+            const lineX = line.bullet ? 16 : (line.continuation ? 32 : 16);
+            tspan.setAttribute("x", lineX);
+            if (index > 0) tspan.setAttribute("dy", 19);
+            tspan.textContent = line.bullet ? "• " + line.text : line.text;
             detailLabel.appendChild(tspan);
         });
         group.appendChild(detailLabel);
