@@ -423,8 +423,14 @@ function wrapNodeLabel(value, maxChars = 40) {
 }
 
 function getNodeHeight(node) {
-    const lines = wrapNodeLabel(node.text).length;
-    return Math.max(NODE_HEIGHT, lines * 14 + 22);
+    const titleLines = wrapNodeLabel(node.text).length;
+    const detailLines = node.expanded && node.detail
+        ? wrapNodeLabel(node.detail, 40).length
+        : 0;
+    return Math.max(
+        NODE_HEIGHT,
+        titleLines * 14 + (detailLines ? 8 + detailLines * 13 : 0) + 22
+    );
 }
 
 
@@ -446,14 +452,19 @@ function drawNode(node, x, y) {
     title.textContent = node.text;
     group.appendChild(title);
 
+    const titleLines = wrapNodeLabel(node.text);
+    const detailLines = node.expanded && node.detail
+        ? wrapNodeLabel(node.detail, 40)
+        : [];
+    const lineHeight = 14;
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
-    const lines = wrapNodeLabel(node.text);
-    const lineHeight = 14;
-    const firstY = height / 2 - ((lines.length - 1) * lineHeight) / 2 + 4;
+    const firstY = detailLines.length
+        ? 16
+        : height / 2 - ((titleLines.length - 1) * lineHeight) / 2 + 4;
     label.setAttribute("y", firstY);
-    lines.forEach((line, index) => {
+    titleLines.forEach((line, index) => {
         const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
         tspan.setAttribute("x", 12);
         if (index > 0) tspan.setAttribute("dy", lineHeight);
@@ -461,6 +472,21 @@ function drawNode(node, x, y) {
         label.appendChild(tspan);
     });
     group.appendChild(label);
+
+    if (detailLines.length) {
+        const detailLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        detailLabel.setAttribute("x", 12);
+        detailLabel.setAttribute("y", 16 + titleLines.length * lineHeight + 6);
+        detailLabel.setAttribute("class", "node-detail");
+        detailLines.forEach((line, index) => {
+            const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+            tspan.setAttribute("x", 12);
+            if (index > 0) tspan.setAttribute("dy", 13);
+            tspan.textContent = line;
+            detailLabel.appendChild(tspan);
+        });
+        group.appendChild(detailLabel);
+    }
 
     const children = nodes.filter(item => item.parent === node.id);
     if (children.length > 0) {
@@ -1180,18 +1206,6 @@ function makeMindMapFromAI(aiMap) {
             type: String(value.type || "concept"),
             expanded: false
         });
-
-        // Explanations become their own note, so a learner can open them independently.
-        const detail = String(value.detail || value.content || value.explanation || "").trim();
-        if (detail && newNodes.length < 600) {
-            newNodes.push({
-                id: id++,
-                parent: thisId,
-                text: detail,
-                type: "detail",
-                expanded: false
-            });
-        }
 
         (Array.isArray(value.children) ? value.children : []).forEach(child => {
             addTreeItem(child, thisId, depth + 1);
