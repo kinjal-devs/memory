@@ -135,7 +135,7 @@
             } else {
                 status.textContent = "Summarising your notes and organising the topics...";
                 const preferences = typeof window.getGenerationFocus === "function"
-                    ? window.getGenerationFocus()
+                    ? window.getGenerationFocus("import")
                     : { focus: ["Complete detailed explanation"], customFocus: "" };
                 result = await window.mindMapAIRequest("/api/summarize", { text: notes, ...preferences });
                 getElement("aiSummaryContent").textContent =
