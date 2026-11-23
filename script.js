@@ -331,12 +331,15 @@ function renderMap() {
    POSITION CALCULATION
 ===================================== */
 
-function getNodeWidth(node) {
-    const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
+function getNodeControlSpace(node) {
     const hasDetail = !!getNodeDetail(node);
     const hasChildren = nodes.some(item => item.parent === node.id && !isDetailNode(item));
-    const controlSpace = (hasDetail ? 24 : 0) + (hasChildren ? 18 : 0);
-    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH + 42, longestLine * 6.2 + 30 + controlSpace));
+    return (hasDetail ? 24 : 0) + (hasChildren ? 18 : 0);
+}
+
+function getNodeWidth(node) {
+    const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
+    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH + 42, longestLine * 6.2 + 30 + getNodeControlSpace(node)));
 }
 
 function isDetailNode(node) {
@@ -482,7 +485,7 @@ function wrapNodeLabel(value, maxChars = 40) {
 
 function getNodeHeight(node) {
     const width = getNodeWidth(node);
-    const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 28 - getNodeControlSpace(node)) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
     const detail = node.definitionExpanded ? getNodeDetail(node) : "";
     const detailLines = detail ? wrapNodeLabel(detail, charsPerLine).length : 0;
@@ -510,7 +513,7 @@ function drawNode(node, x, y) {
     title.textContent = node.text;
     group.appendChild(title);
 
-    const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 28 - getNodeControlSpace(node)) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine);
     const detailText = node.definitionExpanded ? getNodeDetail(node) : "";
     const detailLines = detailText ? wrapNodeLabel(detailText, charsPerLine) : [];
