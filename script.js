@@ -1148,11 +1148,12 @@ if (document.readyState === "complete") {
 
 const MINDMAP_API_BASE = String(window.MINDMAP_API_BASE || "").replace(/\/$/, "");
 
-async function mindMapAIRequest(path, payload) {
+async function mindMapAIRequest(path, payload, requestOptions = {}) {
     const response = await fetch(MINDMAP_API_BASE + path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        ...(requestOptions.signal ? { signal: requestOptions.signal } : {})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The AI request could not be completed.");
@@ -1223,15 +1224,36 @@ function getGenerationFocus(source = "topic") {
     return { focus, customFocus };
 }
 
-async function generateAIMap(topic) {
+async function generateAIMap(topic, signal) {
     const preferences = getGenerationFocus();
-    const data = await mindMapAIRequest("/api/generate-map", { topic, ...preferences });
+    const data = await mindMapAIRequest(
+        "/api/generate-map",
+        { topic, ...preferences },
+        { signal }
+    );
     return data.mindMap;
 }
 
+let aiGenerationController = null;
+
 function closeAIGenerator() {
+    // Cancel an in-progress request as well as closing the dialog.
+    if (aiGenerationController) {
+        aiGenerationController.abort();
+        aiGenerationController = null;
+    }
+
     const modal = document.getElementById("aiGeneratorModal");
-    if (modal) modal.style.display = "none";
+    if (modal) {
+        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
+    }
+
+    const button = document.querySelector("#aiGeneratorModal .ai-modal-buttons button");
+    if (button) {
+        button.disabled = false;
+        button.textContent = "Generate";
+    }
 }
 
 async function openAIGenerator() {
@@ -1261,20 +1283,28 @@ async function generateMapFromAI() {
 
     const button = document.querySelector("#aiGeneratorModal .ai-modal-buttons button");
     const status = document.getElementById("aiStatus");
+    const controller = new AbortController();
+    aiGenerationController = controller;
     button.disabled = true;
     button.textContent = "Generating...";
-    status.textContent = "Building a detailed map with nested notes. This may take a little longer.";
+    status.textContent = "Building a detailed map with nested notes. You can cancel at any time.";
 
     try {
-        const aiMap = await generateAIMap(topic);
+        const aiMap = await generateAIMap(topic, controller.signal);
+        if (controller.signal.aborted) return;
         makeMindMapFromAI(aiMap);
         closeAIGenerator();
     } catch (error) {
-        status.textContent = error.message;
-        console.error("AI map generation:", error);
+        if (error.name !== "AbortError") {
+            status.textContent = error.message;
+            console.error("AI map generation:", error);
+        }
     } finally {
-        button.disabled = false;
-        button.textContent = "Generate";
+        if (aiGenerationController === controller) {
+            aiGenerationController = null;
+            button.disabled = false;
+            button.textContent = "Generate";
+        }
     }
 }
 
