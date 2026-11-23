@@ -265,47 +265,60 @@ function renderMap() {
     columnWidths = [];
     calculateMindMapPositions(root);
 
-    // DRAW CONNECTIONS
+    // DRAW CONNECTOR NETWORKS
+    // Each parent gets one shared spine. Every child has its own horizontal
+    // branch from that spine to the child's left edge, making the hierarchy
+    // visually continuous without stacking a full elbow for every child.
+    nodes.forEach(parent => {
+        if (isDetailNode(parent) || !isVisible(parent)) return;
 
-    nodes.forEach(node => {
-
-        if (node.parent === null || isDetailNode(node) || !isVisible(node)) return;
-
-        const parent = nodes.find(n => n.id === node.parent);
-
-        if (!parent) return;
+        const childNodes = nodes.filter(node =>
+            node.parent === parent.id &&
+            !isDetailNode(node) &&
+            isVisible(node) &&
+            positions[node.id]
+        );
+        if (!childNodes.length) return;
 
         const p = positions[parent.id];
-        const c = positions[node.id];
+        if (!p) return;
 
-        if (!p || !c) return;
+        const childPositions = childNodes
+            .map(node => positions[node.id])
+            .filter(Boolean);
+        if (!childPositions.length) return;
 
-        // The layout is strictly left-to-right, so every child connector
-        // leaves the right edge of its parent and enters the left edge of the child.
-        // A continuous orthogonal path avoids curves that can visually miss nodes.
         const startX = p.x + p.width / 2;
-        const endX = c.x - c.width / 2;
-        const startY = p.y;
-        const endY = c.y;
+        const firstChild = childPositions[0];
+        const endX = firstChild.x - firstChild.width / 2;
         const middleX = startX + (endX - startX) / 2;
+        const childYs = childPositions.map(pos => pos.y);
+        const minY = Math.min(p.y, ...childYs);
+        const maxY = Math.max(p.y, ...childYs);
 
-        const path = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "path"
-        );
+        const makePath = d => {
+            const path = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "path"
+            );
+            path.setAttribute("d", d);
+            path.setAttribute("class", "connection");
+            map.appendChild(path);
+        };
 
-        path.setAttribute(
-            "d",
-            `M ${startX} ${startY}
-             H ${middleX}
-             V ${endY}
-             H ${endX}`
-        );
+        // Parent outlet to the shared branch spine.
+        makePath(`M ${startX} ${p.y} H ${middleX}`);
 
-        path.setAttribute("class", "connection");
+        // One continuous vertical spine serving all direct children.
+        if (maxY > minY) {
+            makePath(`M ${middleX} ${minY} V ${maxY}`);
+        }
 
-        map.appendChild(path);
-
+        // Each child receives an individual connector ending at its own edge.
+        childPositions.forEach(child => {
+            const childLeft = child.x - child.width / 2;
+            makePath(`M ${middleX} ${child.y} H ${childLeft}`);
+        });
     });
 
     // DRAW NODES
