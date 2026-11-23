@@ -92,7 +92,7 @@ function normalizeMindMap(data, fallbackTopic) {
   const sourceBranches = Array.isArray(data?.branches) ? data.branches : [];
   let count = 0;
   function normalizeNode(item) {
-    if (count >= 2500) return null;
+    if (count >= 10000) return null;
     const object = typeof item === "string" ? { name: item } : (item || {});
     const name = cleanText(object.name || object.title || object.text, 220);
     if (!name) return null;
@@ -105,7 +105,7 @@ function normalizeMindMap(data, fallbackTopic) {
     };
     const children = Array.isArray(object.children) ? object.children : [];
     for (const child of children) {
-      if (count >= 2500) break;
+      if (count >= 10000) break;
       const normalized = normalizeNode(child);
       if (normalized) node.children.push(normalized);
     }
@@ -211,7 +211,7 @@ app.post("/api/explain-topic", async (req, res) => {
 
 // Convert pasted notes into a source-faithful, recursively structured mind map.
 app.post("/api/summarize", async (req, res) => {
-  const text = cleanText(req.body?.text, 100000);
+  const text = cleanText(req.body?.text, 200000);
   const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
   const customFocus = cleanText(req.body?.customFocus, 500);
   if (text.length < 30) return res.status(400).json({ error: "Please provide at least 30 characters of text." });
@@ -264,7 +264,7 @@ app.post("/api/summarize", async (req, res) => {
 
 // Turn PDF text into a detailed recursive mind map, preserving each source segment.
 app.post("/api/pdf-to-map", async (req, res) => {
-  const text = cleanText(req.body?.text, 80000);
+  const text = cleanText(req.body?.text, 200000);
   const filename = cleanText(req.body?.filename, 160) || "Uploaded PDF";
   const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
   const customFocus = cleanText(req.body?.customFocus, 500);
