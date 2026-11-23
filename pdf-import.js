@@ -150,11 +150,13 @@
         button.textContent = "Processing...";
         try {
             let result;
+            let originalSourceText = notes;
             if (file) {
                 status.textContent = "Extracting text from your PDF...";
                 const extractedText = await extractTextFromPDF(file, (message) => {
                     status.textContent = message;
                 });
+                originalSourceText = extractedText;
                 if (extractedText.trim().length < 50) {
                     throw new Error("We could not read enough text from this PDF. Try a clearer scan or paste the notes directly.");
                 }
@@ -181,7 +183,7 @@
                 getElement("aiSummaryModal").style.display = "flex";
             }
 
-            window.makeMindMapFromAI(result.mindMap);
+            window.makeMindMapFromAI(result.mindMap, originalSourceText);
             close();
         } catch (error) {
             status.textContent = error.message || "The material could not be imported.";
@@ -192,5 +194,5 @@
         }
     }
 
-    window.PDFNotesImport = { open, close, nextToFocus, backToUpload, createMap, closeSummary };
+    window.PDFNotesImport = { open, close, nextToFocus, backToUpload, createMap, closeSummary, extractTextFromPDF };
 })();
