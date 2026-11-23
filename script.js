@@ -447,7 +447,7 @@ function drawNode(node, x, y) {
     const depth = getNodeDepth(node);
     const height = getNodeHeight(node);
     const width = getNodeWidth(node);
-    group.setAttribute("class", "node level-" + Math.min(depth, 3) +
+    group.setAttribute("class", "node level-" + Math.min(depth, 6) +
         (node.parent === null ? " root" : "") +
         (node.isDetail || node.type === "detail" ? " detail" : "") +
         (selectedNode === node.id ? " selected" : ""));
