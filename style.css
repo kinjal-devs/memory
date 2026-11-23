@@ -705,3 +705,16 @@ body {
 .node.detail-topic:hover rect {
   stroke: #b99aff;
 }
+
+
+/* Larger, easier-to-read expanded definitions */
+.node .node-description {
+  font-size: 19px;
+  fill: #eee7fa;
+}
+
+@media (max-width: 600px) {
+  .node .node-description {
+    font-size: 18px;
+  }
+}
