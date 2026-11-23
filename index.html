@@ -153,8 +153,11 @@
         window.pdfjsLib.GlobalWorkerOptions.workerSrc =
           "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       }
-      // For separate frontend/backend hosting, set this to your deployed API URL.
-      // Example: window.MINDMAP_API_BASE = "https://your-api-service.onrender.com";
+      // Use the local Node API during development; deployed Netlify uses its /api rewrite.
+      window.MINDMAP_API_BASE =
+        ["localhost", "127.0.0.1"].includes(window.location.hostname)
+          ? "http://localhost:3002"
+          : "";
     </script>
     <script src="script.js"></script>
   </body>
