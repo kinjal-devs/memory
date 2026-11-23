@@ -273,10 +273,10 @@ app.post("/api/pdf-to-map", async (req, res) => {
     const output = await askAI(
       "You convert educational documents into structured mind maps. Use only information supported by the supplied text. Return only valid JSON, without markdown fences.",
       "Create an accurate mind map from this PDF content. File: " + JSON.stringify(filename) + ". " +
-      "Prioritise headings, definitions, concepts, processes and important examples. Avoid repeated details. " +
-      "Return JSON: {\"topic\":\"Document topic\",\"branches\":[{\"name\":\"Main concept\",\"children\":[\"Key detail\",\"Example\"]}]}. " +
-      "Create 5-7 branches with 3-6 concise children each, aiming for 20-50 total nodes.\n\nPDF text:\n" + text,
-      { maxOutputTokens: 5000 }
+      "Prioritise headings, definitions, concepts, processes, formulas, syntax and examples. Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
+      "Return a recursive JSON tree: {\"topic\":\"Document topic\",\"branches\":[{\"name\":\"Main concept\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Subtopic\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Further note\"}]}]}]}. " +
+      "Create as many meaningful branches and nested notes as the PDF requires. No fixed branch count, no three-child limit and no fixed depth. Preserve important source details and use only the PDF content.\\n\\nPDF text:\\n" + text,
+      { maxOutputTokens: 12000 }
     );
     res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), filename.replace(/\.pdf$/i, "")) });
   } catch (error) {
