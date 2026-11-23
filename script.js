@@ -489,7 +489,7 @@ function drawNode(node, x, y) {
     }
 
     const children = nodes.filter(item => item.parent === node.id);
-    if (children.length > 0) {
+    if (children.length > 0 || node.detail) {
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", NODE_WIDTH - 12);
         circle.setAttribute("cy", height / 2);
