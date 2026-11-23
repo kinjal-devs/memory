@@ -124,13 +124,20 @@
                     throw new Error("We could not read enough text from this PDF. Try a clearer scan or paste the notes directly.");
                 }
                 status.textContent = "Creating a mind map from the PDF...";
+                const preferences = typeof window.getGenerationFocus === "function"
+                    ? window.getGenerationFocus()
+                    : { focus: ["Complete detailed explanation"], customFocus: "" };
                 result = await window.mindMapAIRequest("/api/pdf-to-map", {
                     filename: file.name,
-                    text: extractedText
+                    text: extractedText,
+                    ...preferences
                 });
             } else {
                 status.textContent = "Summarising your notes and organising the topics...";
-                result = await window.mindMapAIRequest("/api/summarize", { text: notes });
+                const preferences = typeof window.getGenerationFocus === "function"
+                    ? window.getGenerationFocus()
+                    : { focus: ["Complete detailed explanation"], customFocus: "" };
+                result = await window.mindMapAIRequest("/api/summarize", { text: notes, ...preferences });
                 getElement("aiSummaryContent").textContent =
                     result.summary || "Your notes have been organised into a mind map.";
                 getElement("aiSummaryTitle").textContent = result.title || "Notes summary";
