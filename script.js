@@ -266,36 +266,33 @@ function renderMap() {
     calculateMindMapPositions(root);
 
     // DRAW CONNECTOR NETWORKS
-    // Each parent gets one shared spine. Every child has its own horizontal
-    // branch from that spine to the child's left edge, making the hierarchy
-    // visually continuous without stacking a full elbow for every child.
+    // Route each parent-child relationship independently. Each child gets
+    // its own lane in the horizontal gap, so sibling connectors remain
+    // individually traceable instead of sharing one vertical spine.
     nodes.forEach(parent => {
         if (isDetailNode(parent) || !isVisible(parent)) return;
 
-        const childNodes = nodes.filter(node =>
-            node.parent === parent.id &&
-            !isDetailNode(node) &&
-            isVisible(node) &&
-            positions[node.id]
-        );
-        if (!childNodes.length) return;
+        const childPositions = nodes
+            .filter(node =>
+                node.parent === parent.id &&
+                !isDetailNode(node) &&
+                isVisible(node) &&
+                positions[node.id]
+            )
+            .map(node => positions[node.id])
+            .filter(Boolean)
+            .sort((a, b) => a.y - b.y);
+
+        if (!childPositions.length) return;
 
         const p = positions[parent.id];
         if (!p) return;
 
-        const childPositions = childNodes
-            .map(node => positions[node.id])
-            .filter(Boolean);
-        if (!childPositions.length) return;
-
         const startX = p.x + p.width / 2;
-        const firstChild = childPositions[0];
-        const endX = firstChild.x - firstChild.width / 2;
-        const middleX = startX + (endX - startX) / 2;
-        const childYs = childPositions.map(pos => pos.y);
-        const minY = Math.min(p.y, ...childYs);
-        const maxY = Math.max(p.y, ...childYs);
-
+        const firstChildLeft = Math.min(
+            ...childPositions.map(child => child.x - child.width / 2)
+        );
+        const corridorWidth = Math.max(1, firstChildLeft - startX);
         const makePath = d => {
             const path = document.createElementNS(
                 "http://www.w3.org/2000/svg",
@@ -303,21 +300,21 @@ function renderMap() {
             );
             path.setAttribute("d", d);
             path.setAttribute("class", "connection");
+            path.setAttribute("fill", "none");
             map.appendChild(path);
         };
 
-        // Parent outlet to the shared branch spine.
-        makePath(`M ${startX} ${p.y} H ${middleX}`);
-
-        // One continuous vertical spine serving all direct children.
-        if (maxY > minY) {
-            makePath(`M ${middleX} ${minY} V ${maxY}`);
-        }
-
-        // Each child receives an individual connector ending at its own edge.
-        childPositions.forEach(child => {
+        childPositions.forEach((child, index) => {
+            // Give every child a distinct elbow position within the level gap.
+            const laneX = startX + corridorWidth * (index + 1) /
+                (childPositions.length + 1);
             const childLeft = child.x - child.width / 2;
-            makePath(`M ${middleX} ${child.y} H ${childLeft}`);
+
+            // A single continuous orthogonal path: parent edge -> private
+            // vertical lane -> this child's left edge.
+            makePath(
+                `M ${startX} ${p.y} H ${laneX} V ${child.y} H ${childLeft}`
+            );
         });
     });
 
