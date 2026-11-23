@@ -232,9 +232,9 @@ app.post("/api/summarize", async (req, res) => {
     const sectionSummaries = [];
     for (let index = 0; index < chunks.length; index++) {
       const section = await askAI(
-        "You are a careful study-notes assistant. Extract structured, comprehensive factual notes from this section. Preserve every useful definition, formula, syntax example, code example, process step and important detail. Do not over-compress and do not invent information.",
-        "Create detailed organised notes for section " + (index + 1) + " of " + chunks.length + ". Keep distinct concepts separate and retain examples.\\n\\n" + chunks[index],
-        { maxOutputTokens: 1800 }
+        "You are a source-faithful study-notes extractor. Preserve the source's headings, terminology, definitions, formulas, worked examples, syntax, code, comparisons, lists and process steps. Keep separate facts separate. Do not merge distinct ideas, omit details for brevity, add outside facts or invent missing information.",
+        "Extract detailed, well-organised notes for section " + (index + 1) + " of " + chunks.length + ". Retain all source-supported details that could become separate mind-map nodes. Use headings and bullets; preserve examples and exact formulas.\\n\\n" + chunks[index],
+        { maxOutputTokens: 2600 }
       );
       sectionSummaries.push(section);
     }
@@ -271,11 +271,11 @@ app.post("/api/pdf-to-map", async (req, res) => {
 
   try {
     const output = await askAI(
-      "You convert educational documents into structured mind maps. Use only information supported by the supplied text. Return only valid JSON, without markdown fences.",
+      "You are a meticulous educational mind-map architect. Use only information supported by the supplied document. Return only valid JSON, without markdown fences. Prioritise completeness and source fidelity over brevity.",
       "Create an accurate mind map from this PDF content. File: " + JSON.stringify(filename) + ". " +
-      "Prioritise headings, definitions, concepts, processes, formulas, syntax and examples. Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
+      "Preserve the document's hierarchy and every important heading, definition, concept, process step, formula, syntax item, example, comparison and factual note. Do not turn several distinct points into one broad node. Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
       "Return a recursive JSON tree: {\"topic\":\"Document topic\",\"branches\":[{\"name\":\"Main concept\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Subtopic\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Further note\"}]}]}]}. " +
-      "Create as many meaningful branches and nested notes as the PDF requires. No fixed branch count, no three-child limit and no fixed depth. Preserve important source details and use only the PDF content.\\n\\nPDF text:\\n" + text,
+      "Create as many meaningful branches and nested notes as the PDF requires. No fixed branch count, no three-child limit and no fixed depth. Put a complete, concise but sufficiently detailed explanation in each node's detail field; the app will reveal that explanation only when its parent node is expanded. Keep individual definitions, examples and steps separate. Preserve important source details and use only the PDF content.\\n\\nPDF text:\\n" + text,
       { maxOutputTokens: 12000 }
     );
     res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), filename.replace(/\.pdf$/i, "")) });
