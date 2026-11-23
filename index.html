@@ -123,12 +123,12 @@
       <div class="ai-modal-content ai-wide-modal">
         <button class="ai-modal-close" onclick="closeAIImport()" aria-label="Close">×</button>
         <h2>Make a mind map from your material</h2>
-        <p class="ai-helper-text">Paste study notes or upload a text-based PDF. Your content is sent to the AI service to create an editable map.</p>
+        <p class="ai-helper-text">Paste study notes or upload a PDF, including scanned pages. OCR runs in your browser; extracted text is sent to the AI service to create an editable map.</p>
         <label class="ai-field-label" for="aiNotesInput">Paste notes</label>
         <textarea id="aiNotesInput" rows="6" placeholder="Paste your notes, chapter text, or study material..."></textarea>
         <label class="ai-field-label" for="aiPdfInput">Or upload a PDF</label>
         <input id="aiPdfInput" type="file" accept="application/pdf,.pdf" />
-        <p id="aiImportStatus" class="ai-status-message">Your PDF is processed for selectable text. Scanned PDF OCR is not included yet.</p>
+        <p id="aiImportStatus" class="ai-status-message">PDF text is extracted automatically. Scanned pages are read with OCR (English).</p>
         <div class="ai-modal-buttons">
           <button id="aiImportGenerateButton" onclick="createMapFromNotes()">Create mind map</button>
           <button onclick="closeAIImport()">Cancel</button>
@@ -159,6 +159,6 @@
           ? "http://localhost:3002"
           : "";
     </script>
-    <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\n    <script src="script.js"></script>
   </body>
 </html>
