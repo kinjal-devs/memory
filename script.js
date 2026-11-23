@@ -435,10 +435,9 @@ function wrapNodeLabel(value, maxChars = 40) {
 }
 
 function getNodeHeight(node) {
-    const titleLines = wrapNodeLabel(node.text).length;
-    const detailLines = node.expanded && node.detail
-        ? wrapNodeLabel(node.detail, 40).length
-        : 0;
+    const width = getNodeWidth(node);
+    const charsPerLine = Math.max(14, Math.floor((width - 40) / 6.2));
+    const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
     return Math.max(NODE_HEIGHT, titleLines * 14 + 20);
 }
 
@@ -463,7 +462,8 @@ function drawNode(node, x, y) {
     title.textContent = node.text;
     group.appendChild(title);
 
-    const titleLines = wrapNodeLabel(node.text);
+    const charsPerLine = Math.max(14, Math.floor((width - 40) / 6.2));
+    const titleLines = wrapNodeLabel(node.text, charsPerLine);
     // Explanations live in separate child nodes and are not printed inside parents.
     const lineHeight = 14;
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
