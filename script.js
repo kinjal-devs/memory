@@ -266,53 +266,33 @@ function renderMap() {
     columnWidths = [];
     calculateMindMapPositions(root);
 
-    // DRAW CONNECTOR NETWORKS
-    // Route each parent-child relationship independently. Each child gets
-    // its own lane in the horizontal gap, so sibling connectors remain
-    // individually traceable instead of sharing one vertical spine.
+    // Draw separate smooth top-down connectors from parent bottom to child top.
+    const makePath = d => {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("class", "connection");
+        path.setAttribute("fill", "none");
+        map.appendChild(path);
+    };
+
     nodes.forEach(parent => {
         if (isDetailNode(parent) || !isVisible(parent)) return;
+        const parentPosition = positions[parent.id];
+        if (!parentPosition) return;
 
-        const childPositions = nodes
-            .filter(node =>
-                node.parent === parent.id &&
-                !isDetailNode(node) &&
-                isVisible(node) &&
-                positions[node.id]
-            )
-            .map(node => positions[node.id])
-            .filter(Boolean)
-            .sort((a, b) => a.y - b.y);
-
-        if (!childPositions.length) return;
-
-        const p = positions[parent.id];
-        if (!p) return;
-
-        const startX = p.x + p.width / 2;
-        const firstChildLeft = Math.min(
-            ...childPositions.map(child => child.x - child.width / 2)
-        );
-        const corridorWidth = Math.max(1, firstChildLeft - startX);
-        const makePath = d => {
-            const path = document.createElementNS(
-                "http://www.w3.org/2000/svg",
-                "path"
-            );
-            path.setAttribute("d", d);
-            path.setAttribute("class", "connection");
-            path.setAttribute("fill", "none");
-            map.appendChild(path);
-        };
-
-        childPositions.forEach(child => {
-            const childLeft = child.x - child.width / 2;
-            // One continuous cubic curve, attached exactly to both node edges.
-            // The shared horizontal control line keeps sibling curves orderly.
-            const controlX = startX + corridorWidth * 0.52;
-            makePath(
-                `M ${startX} ${p.y} C ${controlX} ${p.y}, ${controlX} ${child.y}, ${childLeft} ${child.y}`
-            );
+        nodes.filter(child =>
+            child.parent === parent.id &&
+            !isDetailNode(child) &&
+            isVisible(child) &&
+            positions[child.id]
+        ).forEach(child => {
+            const childPosition = positions[child.id];
+            const startX = parentPosition.x;
+            const startY = parentPosition.y + parentPosition.height / 2;
+            const endX = childPosition.x;
+            const endY = childPosition.y - childPosition.height / 2;
+            const controlY = startY + Math.max(24, (endY - startY) * 0.52);
+            makePath(`M ${startX} ${startY} C ${startX} ${controlY}, ${endX} ${controlY}, ${endX} ${endY}`);
         });
     });
 
@@ -392,46 +372,45 @@ function getNodeDetail(node) {
     return String(node.detail || (detailChild && detailChild.text) || "").trim();
 }
 
+// Top-down tidy-tree layout: every hierarchy level gets its own row,
+// and each expanded subtree receives a compact horizontal lane.
+const TOPIC_GAP_X = 34;
+const TOPIC_GAP_Y = 72;
+let subtreeWidths = new Map();
+let levelHeights = [];
+let levelY = [];
+
 function getVisibleChildren(node) {
     return node.expanded
         ? nodes.filter(item => item.parent === node.id && !isDetailNode(item))
         : [];
 }
 
-function measureVisibleColumns(node, depth) {
-    columnWidths[depth] = Math.max(columnWidths[depth] || 0, getNodeWidth(node));
-    getVisibleChildren(node).forEach(child => measureVisibleColumns(child, depth + 1));
-}
-
-function getSubtreeHeight(node) {
-    const height = getNodeHeight(node);
+function measureTopDownTree(node, depth) {
+    const ownWidth = getNodeWidth(node);
+    const ownHeight = getNodeHeight(node);
+    levelHeights[depth] = Math.max(levelHeights[depth] || 0, ownHeight);
     const children = getVisibleChildren(node);
-    if (!children.length) return height;
-    const childrenHeight = children.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
-        + NODE_GAP * (children.length - 1);
-    return Math.max(height, childrenHeight);
-}
+    let childrenWidth = 0;
 
-function getStraightColumnX(depth, nodeWidth) {
-    if (depth === 0) return 0;
-
-    // Place each column after the full width of the previous column.
-    // This keeps wide nodes from overlapping adjacent depth levels.
-    let x = (columnWidths[0] || NODE_MIN_WIDTH) / 2 + LEVEL_GAP;
-
-    for (let level = 1; level < depth; level++) {
-        x += (columnWidths[level] || NODE_MIN_WIDTH) + LEVEL_GAP;
+    if (children.length) {
+        const widths = children.map(child => measureTopDownTree(child, depth + 1));
+        childrenWidth = widths.reduce((sum, width) => sum + width, 0)
+            + TOPIC_GAP_X * (widths.length - 1);
     }
 
-    return x + (columnWidths[depth] || nodeWidth || NODE_MIN_WIDTH) / 2;
+    const totalWidth = Math.max(ownWidth, childrenWidth);
+    subtreeWidths.set(node.id, totalWidth);
+    return totalWidth;
 }
 
-function placeStraightSubtree(node, depth, centerY) {
+function placeTopDownSubtree(node, depth, left) {
     const width = getNodeWidth(node);
     const height = getNodeHeight(node);
+    const subtreeWidth = subtreeWidths.get(node.id) || width;
     positions[node.id] = {
-        x: getStraightColumnX(depth, width),
-        y: centerY,
+        x: left + subtreeWidth / 2,
+        y: levelY[depth],
         width,
         height
     };
@@ -439,22 +418,31 @@ function placeStraightSubtree(node, depth, centerY) {
     const children = getVisibleChildren(node);
     if (!children.length) return;
 
-    const totalHeight = children.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
-        + NODE_GAP * (children.length - 1);
-    let cursorY = centerY - totalHeight / 2;
+    const childrenWidth = children.reduce(
+        (sum, child) => sum + (subtreeWidths.get(child.id) || getNodeWidth(child)), 0
+    ) + TOPIC_GAP_X * (children.length - 1);
 
+    let cursorX = left + (subtreeWidth - childrenWidth) / 2;
     children.forEach(child => {
-        const childHeight = getSubtreeHeight(child);
-        placeStraightSubtree(child, depth + 1, cursorY + childHeight / 2);
-        cursorY += childHeight + NODE_GAP;
+        const childWidth = subtreeWidths.get(child.id) || getNodeWidth(child);
+        placeTopDownSubtree(child, depth + 1, cursorX);
+        cursorX += childWidth + TOPIC_GAP_X;
     });
 }
 
 function calculateMindMapPositions(root) {
-    measureVisibleColumns(root, 0);
-    // Every level occupies one column to the right of its parent level.
-    // Sibling subtrees are stacked vertically, preserving a straight hierarchy.
-    placeStraightSubtree(root, 0, 0);
+    subtreeWidths = new Map();
+    levelHeights = [];
+    levelY = [];
+    const totalWidth = measureTopDownTree(root, 0);
+
+    let nextY = 0;
+    levelHeights.forEach((height, depth) => {
+        levelY[depth] = nextY + height / 2;
+        nextY += height + TOPIC_GAP_Y;
+    });
+
+    placeTopDownSubtree(root, 0, -totalWidth / 2);
 }
 
 
@@ -539,6 +527,7 @@ function drawNode(node, x, y) {
     const height = getNodeHeight(node);
     const width = getNodeWidth(node);
     group.setAttribute("class", "node level-" + Math.min(depth, 6) +
+        (depth === 1 ? " main-topic" : depth === 2 ? " sub-topic" : " detail-topic") +
         (node.parent === null ? " root" : "") +
         (node.isDetail || node.type === "detail" ? " detail" : "") +
         (selectedNode === node.id ? " selected" : ""));
@@ -679,7 +668,7 @@ function addSubtopic() {
         id: nextId++,
         parent: selectedNode,
         text: name.trim(),
-        expanded: true
+        expanded: false
     });
 
     renderMap();
