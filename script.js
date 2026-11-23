@@ -297,6 +297,53 @@ function renderMap() {
 const COLUMN_GAP = 86;
 const COLUMN_NODE_GAP = 18;
 
+function getNodeControlSpace(node) {
+    const hasDetail = !!getNodeDetail(node);
+    const hasChildren = nodes.some(item => item.parent === node.id && !isDetailNode(item));
+    return (hasDetail ? 24 : 0) + (hasChildren ? 18 : 0);
+}
+
+function getNodeWidth(node) {
+    const showsColumnDefinition = getNodeDepth(node) >= 2 && !!getNodeDetail(node);
+    const hasExpandedDefinition = !!(node.definitionExpanded && getNodeDetail(node));
+    if (showsColumnDefinition || hasExpandedDefinition) return 360;
+
+    const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
+    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH + 42, longestLine * 6.2 + 30 + getNodeControlSpace(node)));
+}
+
+function getDefinitionLines(value, charsPerLine) {
+    const normalized = String(value || "").replace(/\s+/g, " ").trim();
+    if (!normalized) return [];
+    const sentences = normalized.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [normalized];
+    const useBullets = sentences.length > 2;
+
+    if (!useBullets) {
+        return wrapNodeLabel(normalized, charsPerLine).map(text => ({
+            text, bullet: false, continuation: false
+        }));
+    }
+
+    const lines = [];
+    sentences.forEach(sentence => {
+        const wrapped = wrapNodeLabel(sentence.trim(), Math.max(12, charsPerLine - 2));
+        wrapped.forEach((text, index) => {
+            lines.push({ text, bullet: index === 0, continuation: index > 0 });
+        });
+    });
+    return lines;
+}
+
+function isDetailNode(node) {
+    return !!(node && (node.isDetail || node.type === "detail"));
+}
+
+function getNodeDetail(node) {
+    if (!node) return "";
+    const detailChild = nodes.find(item => item.parent === node.id && isDetailNode(item));
+    return String(node.detail || (detailChild && detailChild.text) || "").trim();
+}
+
 function getSelectedPath(root) {
     const selected = nodes.find(node => node.id === selectedNode);
     if (!selected) return [root];
@@ -403,8 +450,8 @@ function getNodeHeight(node) {
     const charsPerLine = Math.max(14, Math.floor((width - 44) / 7));
     const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
     const detail = (node.definitionExpanded || getNodeDepth(node) >= 2) ? getNodeDetail(node) : "";
-    const detailLines = detail ? getDefinitionLines(detail, Math.max(24, Math.floor((width - 40) / 7))).length : 0;
-    return Math.max(NODE_HEIGHT, 16 + titleLines * 17 + (detailLines ? 12 + detailLines * 19 : 0) + 14);
+    const detailLines = detail ? getDefinitionLines(detail, Math.max(24, Math.floor((width - 40) / 9))).length : 0;
+    return Math.max(NODE_HEIGHT, 16 + titleLines * 17 + (detailLines ? 12 + detailLines * 23 : 0) + 14);
 }
 
 
@@ -432,7 +479,7 @@ function drawNode(node, x, y) {
     const charsPerLine = Math.max(14, Math.floor((width - 44) / 7));
     const titleLines = wrapNodeLabel(node.text, charsPerLine);
     const detailText = (node.definitionExpanded || depth >= 2) ? getNodeDetail(node) : "";
-    const detailLines = detailText ? getDefinitionLines(detailText, Math.max(24, Math.floor((width - 40) / 7))) : [];
+    const detailLines = detailText ? getDefinitionLines(detailText, Math.max(24, Math.floor((width - 40) / 9))) : [];
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
@@ -455,7 +502,7 @@ function drawNode(node, x, y) {
             const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
             const lineX = line.bullet ? 16 : (line.continuation ? 32 : 16);
             tspan.setAttribute("x", lineX);
-            if (index > 0) tspan.setAttribute("dy", 19);
+            if (index > 0) tspan.setAttribute("dy", 23);
             tspan.textContent = line.bullet ? "• " + line.text : line.text;
             detailLabel.appendChild(tspan);
         });
