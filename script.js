@@ -353,20 +353,22 @@ function getSubtreeHeight(node) {
     return Math.max(height, childrenHeight);
 }
 
-function getRadialColumnX(depth, side, nodeWidth) {
-    let distance = (columnWidths[0] || NODE_MIN_WIDTH) / 2 + LEVEL_GAP;
+function getStraightColumnX(depth, nodeWidth) {
+    if (depth === 0) return 0;
+    let x = (columnWidths[0] || NODE_MIN_WIDTH) / 2 + LEVEL_GAP;
     for (let level = 1; level < depth; level++) {
-        distance += (columnWidths[level] || NODE_MIN_WIDTH) + LEVEL_GAP;
+        x += (columnWidths[level] || NODE_MIN_WIDTH) / 2
+            + LEVEL_GAP
+            + (columnWidths[level + 1] || NODE_MIN_WIDTH) / 2;
     }
-    distance += nodeWidth / 2;
-    return side * distance;
+    return x;
 }
 
-function placeRadialSubtree(node, depth, side, centerY) {
+function placeStraightSubtree(node, depth, centerY) {
     const width = getNodeWidth(node);
     const height = getNodeHeight(node);
     positions[node.id] = {
-        x: depth === 0 ? 0 : getRadialColumnX(depth, side, width),
+        x: getStraightColumnX(depth, width),
         y: centerY,
         width,
         height
@@ -381,39 +383,16 @@ function placeRadialSubtree(node, depth, side, centerY) {
 
     children.forEach(child => {
         const childHeight = getSubtreeHeight(child);
-        const childCenter = cursorY + childHeight / 2;
-        placeRadialSubtree(child, depth + 1, side, childCenter);
+        placeStraightSubtree(child, depth + 1, cursorY + childHeight / 2);
         cursorY += childHeight + NODE_GAP;
     });
 }
 
 function calculateMindMapPositions(root) {
     measureVisibleColumns(root, 0);
-    positions[root.id] = {
-        x: 0,
-        y: 0,
-        width: getNodeWidth(root),
-        height: getNodeHeight(root)
-    };
-
-    const children = getVisibleChildren(root);
-    const left = [];
-    const right = [];
-    children.forEach((child, index) => (index % 2 === 0 ? right : left).push(child));
-
-    [right, left].forEach((sideChildren, sideIndex) => {
-        if (!sideChildren.length) return;
-        const side = sideIndex === 0 ? 1 : -1;
-        const totalHeight = sideChildren.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
-            + NODE_GAP * (sideChildren.length - 1);
-        let cursorY = -totalHeight / 2;
-
-        sideChildren.forEach(child => {
-            const childHeight = getSubtreeHeight(child);
-            placeRadialSubtree(child, 1, side, cursorY + childHeight / 2);
-            cursorY += childHeight + NODE_GAP;
-        });
-    });
+    // Every level occupies one column to the right of its parent level.
+    // Sibling subtrees are stacked vertically, preserving a straight hierarchy.
+    placeStraightSubtree(root, 0, 0);
 }
 
 
