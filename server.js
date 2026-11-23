@@ -26,7 +26,7 @@ app.use(cors({
     return callback(new Error("This website is not allowed to use the AI service."));
   }
 }));
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({ limit: "20mb" }));
 
 function requireAI(res) {
   if (!ai) {
@@ -198,16 +198,28 @@ app.post("/api/explain-topic", async (req, res) => {
 
 // Summarise pasted notes or extracted document text.
 app.post("/api/summarize", async (req, res) => {
-  const text = cleanText(req.body?.text, 30000);
+  const text = cleanText(req.body?.text, 100000);
   if (text.length < 30) return res.status(400).json({ error: "Please provide at least 30 characters of text." });
   if (!requireAI(res)) return;
 
   try {
+    // Split long class notes into manageable sections to avoid oversized AI requests.
+    const chunks = text.match(/[\\s\\S]{1,12000}/g) || [];
+    const sectionSummaries = [];
+    for (let index = 0; index < chunks.length; index++) {
+      const section = await askAI(
+        "You are a careful study-notes assistant. Condense this section into concise factual notes. Preserve definitions, formulas, examples and important details. Do not invent information.",
+        "Summarise section " + (index + 1) + " of " + chunks.length + " in clear bullet points.\\n\\n" + chunks[index],
+        { maxOutputTokens: 1800 }
+      );
+      sectionSummaries.push(section);
+    }
+
     const output = await askAI(
       "You are an expert study-notes summarizer. Return only valid JSON. Preserve important facts and do not invent information.",
-      "Summarise this material for a student. Return JSON with this shape: " +
+      "Combine these section notes into one coherent study guide. Return JSON with this shape: " +
       "{\"title\":\"Short title\",\"summary\":\"A concise summary\",\"keyPoints\":[\"Point 1\",\"Point 2\"],\"mindMap\":{\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main idea\",\"children\":[\"Supporting detail\"]}]}}. " +
-      "Keep the mind map to 5-7 branches and 3-6 concise children per branch.\n\nMaterial:\n" + text,
+      "Keep the mind map to 5-7 branches and 3-6 concise children per branch.\\n\\nSection notes:\\n" + sectionSummaries.join("\\n\\n"),
       { maxOutputTokens: 5000 }
     );
     const parsed = parseJSON(output);
