@@ -242,7 +242,7 @@ app.post("/api/summarize", async (req, res) => {
     const output = await askAI(
       "You are an expert study-notes summarizer. Return only valid JSON. Preserve important facts and do not invent information.",
       "Combine these section notes into a comprehensive study guide without dropping important facts. Apply these focus areas where relevant: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
-      "Return JSON with title, summary, keyPoints and mindMap. The mindMap must use a recursive tree: {\\\"topic\\\":\\\"Main topic\\\",\\\"branches\\\":[{\\\"name\\\":\\\"Concept\\\",\\\"detail\\\":\\\"Explanation\\\",\\\"children\\\":[{\\\"name\\\":\\\"Subtopic\\\",\\\"detail\\\":\\\"Explanation\\\",\\\"children\\\":[{\\\"name\\\":\\\"Further note\\\"}]}]}]}. " +
+      "Return valid JSON containing title, summary, keyPoints and a mindMap object with a topic and recursive branches. Every branch may contain a name, detail, type and children. Each child uses the same structure. " +
       "Create as many meaningful branches and nested notes as needed by the source material. No fixed branch count, no three-child limit and no fixed depth. Keep definitions, formulas, syntax, examples and steps as separate notes. Use only source-supported information.\\n\\nSection notes:\\n" + sectionSummaries.join("\\n\\n"),
       { maxOutputTokens: 12000 }
     );
