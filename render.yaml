@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: mindmap-ai-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5.5
+      - key: ALLOWED_ORIGINS
+        value: https://wondrous-semifreddo-4dc0d8.netlify.app
