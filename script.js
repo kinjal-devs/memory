@@ -6,7 +6,7 @@ const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
 // Compact, readable layout tuned for desktop and mobile canvases.
 const LEVEL_GAP = 320;
-const NODE_GAP = 50;
+const NODE_GAP = 55;
 const NODE_WIDTH = 280;
 const NODE_HEIGHT = 42;
 
@@ -1393,6 +1393,8 @@ function closeAIExplain() {
 
 // PDF / Notes import is isolated in pdf-import.js.
 function openAIImport() { window.PDFNotesImport.open(); }
+function openAIImportFocus() { window.PDFNotesImport.nextToFocus(); }
+function backToAIImport() { window.PDFNotesImport.backToUpload(); }
 function closeAIImport() { window.PDFNotesImport.close(); }
 function createMapFromNotes() { return window.PDFNotesImport.createMap(); }
 function closeAISummary() { window.PDFNotesImport.closeSummary(); }
