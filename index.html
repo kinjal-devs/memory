@@ -92,8 +92,8 @@
   </div>
 </div>
 
-<div id="aiGeneratorModal" class="ai-modal">
-  <div class="ai-modal-content">
+<div id="aiGeneratorModal" class="ai-modal ai-generator-modal">
+  <div class="ai-modal-content ai-generator-modal-content">
     <h2> AI Mind Map Generator</h2>
     <p id="aiStatus">Checking AI availability...</p>
 
@@ -107,14 +107,14 @@
       <h3>What should your mind map focus on?</h3>
       <p>Choose as many as you need. Complete detailed explanation is selected by default.</p>
       <div id="aiFocusOptions" class="ai-focus-options">
-        <label><input type="checkbox" value="Complete detailed explanation" checked /> Complete detailed explanation</label>
-        <label><input type="checkbox" value="Definitions and terminology" /> Definitions and terminology</label>
-        <label><input type="checkbox" value="Formulas and equations" /> Formulas and equations</label>
-        <label><input type="checkbox" value="Important concepts and subtopics" /> Important concepts and subtopics</label>
-        <label><input type="checkbox" value="Examples and applications" /> Examples and applications</label>
-        <label><input type="checkbox" value="Step-by-step processes" /> Step-by-step processes</label>
-        <label><input type="checkbox" value="Key points and facts" /> Key points and facts</label>
-        <label><input type="checkbox" value="Exam preparation" /> Exam preparation</label>
+        <label><input type="checkbox" value="Complete detailed explanation" checked /><span>Complete detailed explanation</span></label>
+        <label><input type="checkbox" value="Definitions and terminology" /><span>Definitions and terminology</span></label>
+        <label><input type="checkbox" value="Formulas and equations" /><span>Formulas and equations</span></label>
+        <label><input type="checkbox" value="Important concepts and subtopics" /><span>Important concepts and subtopics</span></label>
+        <label><input type="checkbox" value="Examples and applications" /><span>Examples and applications</span></label>
+        <label><input type="checkbox" value="Step-by-step processes" /><span>Step-by-step processes</span></label>
+        <label><input type="checkbox" value="Key points and facts" /><span>Key points and facts</span></label>
+        <label><input type="checkbox" value="Exam preparation" /><span>Exam preparation</span></label>
       </div>
       <label class="ai-custom-focus-label" for="aiCustomFocus">Additional focus (optional)</label>
       <textarea id="aiCustomFocus" rows="2" placeholder="Anything specific you want included?"></textarea>
