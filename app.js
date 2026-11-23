@@ -1103,7 +1103,7 @@ function makeMindMapFromAI(aiMap, sourceText = "") {
 
         const explanation = String(value.detail || value.content || value.explanation || "").trim();
         if (explanation && newNodes.length < 10000) {
-            newNodes.push({ id: id++, parent: thisId, text: explanation, type: "detail", expanded: false, isDetail: true });
+            newNodes.push({ id: id++, parent: thisId, text: explanation, type: "detail", expanded: true, isDetail: true });
         }
         (Array.isArray(value.children) ? value.children : []).forEach(child => addTreeItem(child, thisId));
     }
@@ -1318,7 +1318,7 @@ async function generateAIExpansion(mode = "source") {
             const title = String(value.name || value.title || value.text || "").trim();
             if (!title) return;
             const itemId = nextId++;
-            nodes.push({ id: itemId, parent: parentId, text: title, type: String(value.type || "concept"), expanded: false });
+            nodes.push({ id: itemId, parent: parentId, text: title, type: String(value.type || "concept"), expanded: true });
             added++;
             const explanation = String(value.detail || value.content || value.explanation || "").trim();
             if (explanation && nodes.length < 10000) {
