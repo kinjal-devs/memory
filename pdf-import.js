@@ -123,7 +123,7 @@
             }
         }
 
-        const extractedText = pageTexts.map((pageText, index) => "[PAGE " + (index + 1) + "]\\n" + pageText).join("\\n\\n");
+        const extractedText = pageTexts.map((pageText, index) => "[PAGE " + (index + 1) + "]\\n" + pageText).join("\n\n");
         if (extractedText.length > MAX_EXTRACTED_PDF_CHARS) {
             throw new Error("This PDF contains more extracted text than the current 200,000-character limit. Split it into smaller sections so the end of your notes is not silently omitted.");
         }
