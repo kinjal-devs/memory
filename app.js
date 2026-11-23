@@ -279,100 +279,7 @@ function renderMap() {
     });
 
     updateTransform();
-    renderColumnView();
     saveCurrentMap();
-}
-
-
-/* =====================================
-   THREE-COLUMN CARD VIEW
-   The SVG canvas remains available for export and as a fallback.
-===================================== */
-function renderColumnView() {
-    const host = document.getElementById("columnView");
-    if (!host) return;
-    host.replaceChildren();
-
-    const root = nodes.find(node => node.parent === null);
-    if (!root) {
-        const empty = document.createElement("div");
-        empty.className = "column-empty";
-        empty.textContent = "Create a map to start organizing your ideas.";
-        host.appendChild(empty);
-        return;
-    }
-
-    const childrenOf = id => nodes.filter(node => node.parent === id && !isDetailNode(node));
-    const makeCard = (node, kind, active = false) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "topic-card " + kind + (active ? " is-active" : "");
-        card.addEventListener("click", () => {
-            selectedNode = node.id;
-            renderMap();
-        });
-        const heading = document.createElement("span");
-        heading.className = "topic-card-title";
-        heading.textContent = node.text || "Untitled topic";
-        card.appendChild(heading);
-        const detail = getNodeDetail(node);
-        if (detail) {
-            const copy = document.createElement("span");
-            copy.className = "topic-card-detail";
-            copy.textContent = detail;
-            card.appendChild(copy);
-        }
-        const childCount = childrenOf(node.id).length;
-        if (childCount) {
-            const meta = document.createElement("span");
-            meta.className = "topic-card-meta";
-            meta.textContent = childCount + (childCount === 1 ? " subtopic" : " subtopics");
-            card.appendChild(meta);
-        }
-        return card;
-    };
-
-    const selected = nodes.find(node => node.id === selectedNode);
-    const selectedDepth = selected ? getNodeDepth(selected) : -1;
-    const activeStage = selectedDepth === 1 ? selected : selectedDepth >= 2
-        ? nodes.find(node => node.id === selected.parent) : childrenOf(root.id)[0];
-
-    const columns = [
-        { title: "KEYWORD", subtitle: "Your central subject", items: [root], kind: "keyword-column" },
-        { title: "SUBTOPICS", subtitle: "Main ideas and branches", items: childrenOf(root.id), kind: "stage-column" },
-        { title: "DETAILS", subtitle: "Explore the selected idea", items: activeStage ? childrenOf(activeStage.id) : [], kind: "detail-column" }
-    ];
-
-    columns.forEach((column, index) => {
-        const section = document.createElement("section");
-        section.className = "topic-column " + column.kind;
-        const head = document.createElement("div");
-        head.className = "topic-column-heading";
-        const label = document.createElement("span");
-        label.className = "topic-column-kicker";
-        label.textContent = column.title;
-        const subtitle = document.createElement("span");
-        subtitle.className = "topic-column-subtitle";
-        subtitle.textContent = column.subtitle;
-        head.append(label, subtitle);
-        section.appendChild(head);
-
-        const stack = document.createElement("div");
-        stack.className = "topic-card-stack";
-        if (!column.items.length) {
-            const empty = document.createElement("p");
-            empty.className = "column-empty";
-            empty.textContent = index === 1 ? "Add your first subtopic to begin." : "Select a subtopic to see its details.";
-            stack.appendChild(empty);
-        } else {
-            column.items.forEach(node => {
-                const active = node.id === (index === 2 ? selectedNode : index === 1 ? (activeStage && activeStage.id) : selectedNode);
-                stack.appendChild(makeCard(node, index === 0 ? "keyword-card" : index === 1 ? "stage-card" : "detail-card", active));
-            });
-        }
-        section.appendChild(stack);
-        host.appendChild(section);
-    });
 }
 
 /* =====================================
@@ -1474,18 +1381,3 @@ function closeAIImport() { window.PDFNotesImport.close(); }
 function createMapFromNotes() { return window.PDFNotesImport.createMap(); }
 function closeAISummary() { window.PDFNotesImport.closeSummary(); }
 
-
-/* Theme picker for the three visual palettes. */
-(function initializeThemePicker() {
-    const picker = document.getElementById("mindmapTheme");
-    if (!picker) return;
-    const savedTheme = localStorage.getItem("mindmapVisualTheme") || "dark";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    picker.value = savedTheme;
-    picker.addEventListener("change", () => {
-        const theme = ["dark", "strawberry", "raspberry"].includes(picker.value)
-            ? picker.value : "dark";
-        document.documentElement.setAttribute("data-theme", theme);
-        localStorage.setItem("mindmapVisualTheme", theme);
-    });
-})();
