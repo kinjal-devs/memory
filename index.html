@@ -128,16 +128,42 @@
 </div>
 
 <div id="aiExpandModal" class="ai-modal">
-  <div class="ai-modal-content">
-    <h2>✨ AI Expand Topic</h2>
-
-    <p id="aiExpandStatus">
-      Select a topic to expand with AI.
-    </p>
-
-    <div class="ai-modal-buttons">
-      <button onclick="generateAIExpansion()">Expand</button>
-      <button onclick="closeAIExpand()">Cancel</button>
+  <div class="ai-modal-content ai-wide-modal ai-expand-modal">
+    <button class="ai-modal-close" onclick="closeAIExpand()" aria-label="Close">×</button>
+    <h2>✦ AI Expand Topic</h2>
+    <p id="aiExpandSelectedTopic" class="ai-helper-text">Choose where the information should come from.</p>
+    <div id="aiExpandChooser" class="ai-expand-choices">
+      <button class="ai-expand-choice" type="button" onclick="chooseAIExpandSource('source')">
+        <strong>Your Source</strong>
+        <span>Use the PDF or notes connected to this map, or add study material.</span>
+      </button>
+      <button class="ai-expand-choice" type="button" onclick="chooseAIExpandSource('internet')">
+        <strong>Internet</strong>
+        <span>Search real websites and build branches with source references.</span>
+      </button>
+    </div>
+    <div id="aiExpandSourcePanel" class="ai-expand-panel" hidden>
+      <p class="ai-helper-text">Your original PDF or notes will be used when available. You can also paste notes or upload a PDF.</p>
+      <label class="ai-field-label" for="aiExpandSourceText">Study notes</label>
+      <textarea id="aiExpandSourceText" rows="5" placeholder="Paste the relevant notes here..."></textarea>
+      <label class="ai-field-label" for="aiExpandSourceFile">Or upload a PDF</label>
+      <input id="aiExpandSourceFile" type="file" accept="application/pdf">
+      <div class="ai-modal-buttons">
+        <button type="button" onclick="generateAIExpansion('source')">Expand from source</button>
+        <button type="button" class="secondary" onclick="backToAIExpandChoices()">Back</button>
+      </div>
+    </div>
+    <div id="aiExpandInternetPanel" class="ai-expand-panel" hidden>
+      <p class="ai-helper-text">Gemini will use Google Search to research this topic on real websites before creating the branches.</p>
+      <div class="ai-modal-buttons">
+        <button type="button" onclick="generateAIExpansion('internet')">Search and expand</button>
+        <button type="button" class="secondary" onclick="backToAIExpandChoices()">Back</button>
+      </div>
+    </div>
+    <p id="aiExpandStatus" class="ai-expand-status" aria-live="polite">Choose a source to continue.</p>
+    <div id="aiExpandSources" class="ai-expand-sources"></div>
+    <div class="ai-modal-buttons ai-expand-cancel">
+      <button type="button" class="secondary" onclick="closeAIExpand()">Cancel</button>
     </div>
   </div>
 </div>
