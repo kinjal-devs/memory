@@ -1191,8 +1191,8 @@ function makeMindMapFromAI(aiMap) {
     const newNodes = [{ id: 1, parent: null, text: rootText, expanded: true, type: "root" }];
     let id = 2;
 
-    function addTreeItem(item, parentId, depth) {
-        if (depth > 8 || newNodes.length >= 600) return;
+    function addTreeItem(item, parentId) {
+        if (newNodes.length >= 600) return;
         const value = typeof item === "string" ? { name: item } : (item || {});
         const title = String(value.name || value.title || value.text || "").trim();
         if (!title) return;
@@ -1208,11 +1208,11 @@ function makeMindMapFromAI(aiMap) {
         });
 
         (Array.isArray(value.children) ? value.children : []).forEach(child => {
-            addTreeItem(child, thisId, depth + 1);
+            addTreeItem(child, thisId);
         });
     }
 
-    aiMap.branches.forEach(branch => addTreeItem(branch, 1, 1));
+    aiMap.branches.forEach(branch => addTreeItem(branch, 1));
     if (newNodes.length < 2) throw new Error("The AI did not return enough map content.");
 
     nodes = newNodes;
