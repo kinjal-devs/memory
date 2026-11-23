@@ -90,15 +90,35 @@ function sendAIError(res, error, label) {
 function normalizeMindMap(data, fallbackTopic) {
   const topic = cleanText(data?.topic, 160) || fallbackTopic;
   const sourceBranches = Array.isArray(data?.branches) ? data.branches : [];
-  const branches = sourceBranches.slice(0, 7).map((branch) => ({
-    name: cleanText(branch?.name, 120),
-    children: (Array.isArray(branch?.children) ? branch.children : [])
-      .map((child) => cleanText(typeof child === "string" ? child : child?.name, 120))
-      .filter(Boolean)
-      .slice(0, 6)
-  })).filter((branch) => branch.name);
+  let count = 0;
+  function normalizeNode(item, depth = 1) {
+    if (count >= 600 || depth > 8) return null;
+    const object = typeof item === "string" ? { name: item } : (item || {});
+    const name = cleanText(object.name || object.title || object.text, 220);
+    if (!name) return null;
+    count += 1;
+    const node = {
+      name,
+      detail: cleanText(object.detail || object.content || object.explanation, 1800),
+      type: cleanText(object.type, 30) || "concept",
+      children: []
+    };
+    const children = Array.isArray(object.children) ? object.children : [];
+    for (const child of children) {
+      if (count >= 600) break;
+      const normalized = normalizeNode(child, depth + 1);
+      if (normalized) node.children.push(normalized);
+    }
+    return node;
+  }
+  const branches = [];
+  for (const branch of sourceBranches) {
+    if (count >= 600) break;
+    const normalized = normalizeNode(branch, 1);
+    if (normalized) branches.push(normalized);
+  }
   if (!branches.length) throw new Error("Gemini did not return any usable branches.");
-  return { topic, branches };
+  return { topic, branches, totalNodes: count + 1 };
 }
 
 app.get("/api/health", (_req, res) => {
@@ -122,18 +142,20 @@ app.post("/api/ai-test", async (_req, res) => {
 // Create a medium-sized mind map in one AI request (roughly 20-50 nodes).
 app.post("/api/generate-map", async (req, res) => {
   const topic = cleanText(req.body?.topic, 300);
+  const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
+  const customFocus = cleanText(req.body?.customFocus, 500);
   if (!topic) return res.status(400).json({ error: "Please enter a topic." });
   if (!requireAI(res)) return;
 
   try {
     const output = await askAI(
-      "You are an expert learning and knowledge-structuring assistant. Return only valid JSON, with no markdown fences. Be accurate, useful and non-repetitive. Use concise node labels, not paragraphs.",
-      "Create a medium-sized mind map about: " + JSON.stringify(topic) + ". " +
-      "Return exactly this JSON shape: " +
-      "{\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main branch\",\"children\":[\"Subtopic 1\",\"Subtopic 2\"]}]}. " +
-      "Create 5-7 main branches with 3-6 short children per branch. Aim for 20-50 total nodes including the central topic. " +
-      "Organize concepts from foundational to advanced and avoid duplicate ideas.",
-      { maxOutputTokens: 5000 }
+      "You are an expert teacher and knowledge-structuring assistant. Return only valid JSON, no markdown fences. Be accurate, detailed, non-repetitive and do not omit important learning points. Build a genuinely recursive tree with concise headings and useful detail fields.",
+      "Create a comprehensive study mind map about: " + JSON.stringify(topic) + ". " +
+      "Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". " +
+      "Additional instruction: " + JSON.stringify(customFocus || "None") + ". " +
+      "Return JSON shaped like: {\"topic\":\"Main topic\",\"branches\":[{\"name\":\"Main concept\",\"type\":\"concept\",\"detail\":\"Short explanation when useful\",\"children\":[{\"name\":\"Subtopic\",\"type\":\"definition\",\"detail\":\"Clear explanation\",\"children\":[{\"name\":\"Further detail or example\",\"type\":\"example\",\"detail\":\"Useful specifics\"}]}]}]}. " +
+      "Create as many meaningful branches and nested levels as the subject needs: usually 7-12 main branches where appropriate, several subtopics under each, and deeper notes for definitions, syntax, formulas, examples, processes and comparisons. Do not stop at three notes. Do not impose a fixed number of children or a fixed depth. Include all relevant details, but do not force irrelevant categories or invent syllabus content. Use separate nodes for separate facts. Keep node headings short; put explanations in detail. Avoid duplicates.",
+      { maxOutputTokens: 12000 }
     );
     res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), topic) });
   } catch (error) {
