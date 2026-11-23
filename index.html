@@ -29,7 +29,7 @@
 
         <button class="header-button" onclick="openAIGenerator()"> AI Generate </button>
 
-        <button class="header-button" onclick="expandTopicWithAI()"> ✨ AI Expand </button>
+        <button class="header-button" onclick="expandTopicWithAI()"> ✨ AI Expand </button>\n\n        <button class="header-button" onclick="openAIExplain()"> AI Explain </button>\n\n        <button class="header-button" onclick="openAIImport()"> PDF / Notes </button>
        
         <button class="header-button" onclick="deleteCurrentMap()"> Delete Map </button>
 
@@ -110,6 +110,52 @@
   </div>
 </div>
 
+    <div id="aiExplainModal" class="ai-modal">
+      <div class="ai-modal-content ai-wide-modal">
+        <button class="ai-modal-close" onclick="closeAIExplain()" aria-label="Close">×</button>
+        <h2 id="aiExplainTitle">AI Topic Explanation</h2>
+        <div id="aiExplainContent" class="ai-result-content">Select a topic to explain.</div>
+        <div class="ai-modal-buttons"><button onclick="closeAIExplain()">Close</button></div>
+      </div>
+    </div>
+
+    <div id="aiImportModal" class="ai-modal">
+      <div class="ai-modal-content ai-wide-modal">
+        <button class="ai-modal-close" onclick="closeAIImport()" aria-label="Close">×</button>
+        <h2>Make a mind map from your material</h2>
+        <p class="ai-helper-text">Paste study notes or upload a text-based PDF. Your content is sent to the AI service to create an editable map.</p>
+        <label class="ai-field-label" for="aiNotesInput">Paste notes</label>
+        <textarea id="aiNotesInput" rows="6" placeholder="Paste your notes, chapter text, or study material..."></textarea>
+        <label class="ai-field-label" for="aiPdfInput">Or upload a PDF</label>
+        <input id="aiPdfInput" type="file" accept="application/pdf,.pdf" />
+        <p id="aiImportStatus" class="ai-status-message">Your PDF is processed for selectable text. Scanned PDF OCR is not included yet.</p>
+        <div class="ai-modal-buttons">
+          <button id="aiImportGenerateButton" onclick="createMapFromNotes()">Create mind map</button>
+          <button onclick="closeAIImport()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="aiSummaryModal" class="ai-modal">
+      <div class="ai-modal-content ai-wide-modal">
+        <button class="ai-modal-close" onclick="closeAISummary()" aria-label="Close">×</button>
+        <h2 id="aiSummaryTitle">Notes summary</h2>
+        <div id="aiSummaryContent" class="ai-result-content"></div>
+        <h3 class="ai-summary-heading">Key points</h3>
+        <div id="aiSummaryPoints" class="ai-result-content"></div>
+        <div class="ai-modal-buttons"><button onclick="closeAISummary()">Close</button></div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+      // For separate frontend/backend hosting, set this to your deployed API URL.
+      // Example: window.MINDMAP_API_BASE = "https://your-api-service.onrender.com";
+    </script>
     <script src="script.js"></script>
   </body>
 </html>
