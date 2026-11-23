@@ -17,6 +17,7 @@
 
     function open() {
         if (typeof window.closeCreateMenu === "function") window.closeCreateMenu();
+        getElement("aiImportFocusModal").style.display = "none";
         getElement("aiImportModal").style.display = "flex";
         getElement("aiImportStatus").textContent =
             "Paste study notes or upload a PDF, including scanned pages.";
