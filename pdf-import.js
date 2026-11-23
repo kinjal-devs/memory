@@ -125,7 +125,7 @@
                 }
                 status.textContent = "Creating a mind map from the PDF...";
                 const preferences = typeof window.getGenerationFocus === "function"
-                    ? window.getGenerationFocus()
+                    ? window.getGenerationFocus("import")
                     : { focus: ["Complete detailed explanation"], customFocus: "" };
                 result = await window.mindMapAIRequest("/api/pdf-to-map", {
                     filename: file.name,
