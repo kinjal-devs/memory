@@ -263,12 +263,7 @@ function renderMap() {
 
     columnOffsets = [];
     columnWidths = [];
-    measureVisibleColumns(root, 0);
-    columnOffsets[0] = 0;
-    for (let depth = 1; depth < columnWidths.length; depth++) {
-        columnOffsets[depth] = columnOffsets[depth - 1] + columnWidths[depth - 1] / 2 + LEVEL_GAP + columnWidths[depth] / 2;
-    }
-    calculatePositions(root.id, 0, 0);
+    calculateMindMapPositions(root);
 
     // DRAW CONNECTIONS
 
@@ -285,12 +280,13 @@ function renderMap() {
 
         if (!p || !c) return;
 
-        const startX = p.x + p.width / 2;
+        const goesRight = c.x >= p.x;
+        const startX = p.x + (goesRight ? p.width / 2 : -p.width / 2);
+        const endX = c.x + (goesRight ? -c.width / 2 : c.width / 2);
         const startY = p.y;
-        const endX = c.x - c.width / 2;
         const endY = c.y;
-        const bend = Math.max(28, (endX - startX) * 0.48);
-        const middleX = startX + bend;
+        const bend = Math.max(30, Math.abs(endX - startX) * 0.46);
+        const controlX = startX + (goesRight ? bend : -bend);
 
         const path = document.createElementNS(
             "http://www.w3.org/2000/svg",
@@ -300,8 +296,8 @@ function renderMap() {
         path.setAttribute(
             "d",
             `M ${startX} ${startY}
-             C ${middleX} ${startY},
-               ${endX - bend} ${endY},
+             C ${controlX} ${startY},
+               ${controlX} ${endY},
                ${endX} ${endY}`
         );
 
@@ -339,33 +335,85 @@ function getNodeWidth(node) {
     return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH, longestLine * 6.2 + 30));
 }
 
-function measureVisibleColumns(node, depth) {
-    columnWidths[depth] = Math.max(columnWidths[depth] || 0, getNodeWidth(node));
-    if (node.expanded) nodes.filter(item => item.parent === node.id).forEach(child => measureVisibleColumns(child, depth + 1));
+function getVisibleChildren(node) {
+    return node.expanded ? nodes.filter(item => item.parent === node.id) : [];
 }
 
-function calculatePositions(id, depth, y) {
-    const node = nodes.find(n => n.id === id);
-    if (!node) return y;
+function measureVisibleColumns(node, depth) {
+    columnWidths[depth] = Math.max(columnWidths[depth] || 0, getNodeWidth(node));
+    getVisibleChildren(node).forEach(child => measureVisibleColumns(child, depth + 1));
+}
+
+function getSubtreeHeight(node) {
     const height = getNodeHeight(node);
-    const width = getNodeWidth(node);
-    const children = node.expanded ? nodes.filter(n => n.parent === id) : [];
-    if (!children.length) {
-        positions[id] = { x: columnOffsets[depth] || 0, y: y + height / 2, width, height };
-        return y + height + NODE_GAP;
+    const children = getVisibleChildren(node);
+    if (!children.length) return height;
+    const childrenHeight = children.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
+        + NODE_GAP * (children.length - 1);
+    return Math.max(height, childrenHeight);
+}
+
+function getRadialColumnX(depth, side, nodeWidth) {
+    let distance = (columnWidths[0] || NODE_MIN_WIDTH) / 2 + LEVEL_GAP;
+    for (let level = 1; level < depth; level++) {
+        distance += (columnWidths[level] || NODE_MIN_WIDTH) + LEVEL_GAP;
     }
-    const startY = y;
-    children.forEach(child => { y = calculatePositions(child.id, depth + 1, y); });
-    const firstChild = positions[children[0].id];
-    const lastChild = positions[children[children.length - 1].id];
-    const childSpan = Math.max(height, y - startY - NODE_GAP);
-    positions[id] = {
-        x: columnOffsets[depth] || 0,
-        y: childSpan > (y - startY - NODE_GAP) ? startY + childSpan / 2 : (firstChild.y + lastChild.y) / 2,
+    distance += nodeWidth / 2;
+    return side * distance;
+}
+
+function placeRadialSubtree(node, depth, side, centerY) {
+    const width = getNodeWidth(node);
+    const height = getNodeHeight(node);
+    positions[node.id] = {
+        x: depth === 0 ? 0 : getRadialColumnX(depth, side, width),
+        y: centerY,
         width,
         height
     };
-    return startY + Math.max(y - startY - NODE_GAP, height) + NODE_GAP;
+
+    const children = getVisibleChildren(node);
+    if (!children.length) return;
+
+    const totalHeight = children.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
+        + NODE_GAP * (children.length - 1);
+    let cursorY = centerY - totalHeight / 2;
+
+    children.forEach(child => {
+        const childHeight = getSubtreeHeight(child);
+        const childCenter = cursorY + childHeight / 2;
+        placeRadialSubtree(child, depth + 1, side, childCenter);
+        cursorY += childHeight + NODE_GAP;
+    });
+}
+
+function calculateMindMapPositions(root) {
+    measureVisibleColumns(root, 0);
+    positions[root.id] = {
+        x: 0,
+        y: 0,
+        width: getNodeWidth(root),
+        height: getNodeHeight(root)
+    };
+
+    const children = getVisibleChildren(root);
+    const left = [];
+    const right = [];
+    children.forEach((child, index) => (index % 2 === 0 ? right : left).push(child));
+
+    [right, left].forEach((sideChildren, sideIndex) => {
+        if (!sideChildren.length) return;
+        const side = sideIndex === 0 ? 1 : -1;
+        const totalHeight = sideChildren.reduce((sum, child) => sum + getSubtreeHeight(child), 0)
+            + NODE_GAP * (sideChildren.length - 1);
+        let cursorY = -totalHeight / 2;
+
+        sideChildren.forEach(child => {
+            const childHeight = getSubtreeHeight(child);
+            placeRadialSubtree(child, 1, side, cursorY + childHeight / 2);
+            cursorY += childHeight + NODE_GAP;
+        });
+    });
 }
 
 
