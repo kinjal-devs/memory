@@ -305,16 +305,13 @@ function renderMap() {
             map.appendChild(path);
         };
 
-        childPositions.forEach((child, index) => {
-            // Give every child a distinct elbow position within the level gap.
-            const laneX = startX + corridorWidth * (index + 1) /
-                (childPositions.length + 1);
+        childPositions.forEach(child => {
             const childLeft = child.x - child.width / 2;
-
-            // A single continuous orthogonal path: parent edge -> private
-            // vertical lane -> this child's left edge.
+            // One continuous cubic curve, attached exactly to both node edges.
+            // The shared horizontal control line keeps sibling curves orderly.
+            const controlX = startX + corridorWidth * 0.52;
             makePath(
-                `M ${startX} ${p.y} H ${laneX} V ${child.y} H ${childLeft}`
+                `M ${startX} ${p.y} C ${controlX} ${p.y}, ${controlX} ${child.y}, ${childLeft} ${child.y}`
             );
         });
     });
