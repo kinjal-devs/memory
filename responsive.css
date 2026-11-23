@@ -158,3 +158,92 @@
     bottom: -19px;
   }
 }
+
+
+/* Additional responsive rules from the base stylesheet. */
+
+@media (max-width: 850px) {
+  .header {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    border-bottom: 1px solid #292333;
+    background: #111015;
+    position: relative;
+    z-index: 5;
+    gap: 16px;
+  }
+  .header-right {
+    gap: 6px;
+  }
+
+  .header-button {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    min-height: 108px;
+    height: auto;
+    padding: 10px 12px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .header-left {
+    gap: 12px;
+    min-height: 32px;
+  }
+
+  .header-title {
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #f3efff;
+  }
+
+  .header-right {
+    width: 100%;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .header-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header-button {
+    flex: 0 0 auto;
+    padding: 9px 13px;
+    font-size: 12px;
+    border-radius: 20px;
+  }
+
+  .workspace {
+    height: calc(100vh - 108px);
+    height: calc(100dvh - 108px);
+  }
+
+  .node text {
+    font-size: 16px;
+  }
+
+  .hint {
+    top: 12px;
+    left: 14px;
+    font-size: 11px;
+  }
+
+  .controls {
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
