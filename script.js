@@ -5,8 +5,8 @@
 const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
 // Compact, readable layout tuned for desktop and mobile canvases.
-const LEVEL_GAP = 55; // horizontal gap between depth columns
-const NODE_GAP = 55; // requested vertical gap between sibling topics
+const LEVEL_GAP = 45; // horizontal gap between depth columns
+const NODE_GAP = 25; // vertical gap between sibling topics
 const NODE_MIN_WIDTH = 126;
 const NODE_MAX_WIDTH = 268;
 const NODE_HEIGHT = 38;
@@ -1184,7 +1184,7 @@ function makeMindMapFromAI(aiMap) {
     let id = 2;
 
     function addTreeItem(item, parentId) {
-        if (newNodes.length >= 600) return;
+        if (newNodes.length >= 2500) return;
         const value = typeof item === "string" ? { name: item } : (item || {});
         const title = String(value.name || value.title || value.text || "").trim();
         if (!title) return;
@@ -1200,7 +1200,7 @@ function makeMindMapFromAI(aiMap) {
         });
 
         const explanation = String(value.detail || value.content || value.explanation || "").trim();
-        if (explanation && newNodes.length < 600) {
+        if (explanation && newNodes.length < 2500) {
             newNodes.push({ id: id++, parent: thisId, text: explanation, type: "detail", expanded: false, isDetail: true });
         }
         (Array.isArray(value.children) ? value.children : []).forEach(child => addTreeItem(child, thisId));
@@ -1313,39 +1313,53 @@ async function generateAIExpansion() {
     const button = document.querySelector("#aiExpandModal .ai-modal-buttons button");
     button.disabled = true;
     button.textContent = "Expanding...";
-    status.textContent = "AI is developing this topic...";
+    status.textContent = "Building a detailed, multi-level branch...";
     try {
         const data = await mindMapAIRequest("/api/expand-topic", {
             topic: node.text,
-            context: getSelectedNodeContext(node),
-            depth: 2
+            context: getSelectedNodeContext(node)
         });
         let added = 0;
-        data.branches.forEach((branch) => {
-            const branchId = nextId++;
+        function appendExpandedItem(item, parentId) {
+            if (nodes.length >= 2500) return;
+            const value = typeof item === "string" ? { name: item } : (item || {});
+            const title = String(value.name || value.title || value.text || "").trim();
+            if (!title) return;
+            const itemId = nextId++;
             nodes.push({
-                id: branchId,
-                parent: node.id,
-                text: branch.name,
+                id: itemId,
+                parent: parentId,
+                text: title,
+                type: String(value.type || "concept"),
                 expanded: false
             });
             added++;
-            (branch.children || []).forEach((child) => {
+            const explanation = String(value.detail || value.content || value.explanation || "").trim();
+            if (explanation && nodes.length < 2500) {
                 nodes.push({
                     id: nextId++,
-                    parent: branchId,
-                    text: child,
-                    expanded: false
+                    parent: itemId,
+                    text: explanation,
+                    type: "detail",
+                    expanded: false,
+                    isDetail: true
                 });
                 added++;
+            }
+            (Array.isArray(value.children) ? value.children : []).forEach(child => {
+                appendExpandedItem(child, itemId);
             });
+        }
+        (Array.isArray(data.branches) ? data.branches : []).forEach(branch => {
+            appendExpandedItem(branch, node.id);
         });
+        if (!added) throw new Error("The AI did not return any new subtopics. Please try again.");
         node.expanded = true;
         renderMap();
         fitToScreen();
-        status.textContent = "Added " + added + " new topics.";
+        status.textContent = "Added " + added + " detailed topics across all returned levels.";
         saveCurrentMap();
-        setTimeout(closeAIExpand, 700);
+        setTimeout(closeAIExpand, 900);
     } catch (error) {
         status.textContent = error.message;
         console.error("AI expansion:", error);
