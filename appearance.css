@@ -380,3 +380,10 @@ body {
     flex-basis: auto;
   }
 }
+
+/* Keep the original upload step within the screen without horizontal scrolling */
+#aiImportModal .ai-wide-modal {
+  box-sizing: border-box;
+  width: min(92vw, 620px);
+  overflow-x: hidden;
+}
