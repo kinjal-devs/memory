@@ -24,6 +24,33 @@
 
     function close() {
         getElement("aiImportModal").style.display = "none";
+        getElement("aiImportFocusModal").style.display = "none";
+    }
+
+    function nextToFocus() {
+        const notes = getElement("aiNotesInput").value.trim();
+        const fileInput = getElement("aiPdfInput");
+        const file = fileInput.files && fileInput.files[0];
+        const status = getElement("aiImportStatus");
+
+        if (!notes && !file) {
+            status.textContent = "Paste notes or select a PDF first.";
+            return;
+        }
+        if (file && file.type !== "application/pdf") {
+            status.textContent = "Please select a PDF file.";
+            return;
+        }
+
+        getElement("aiImportModal").style.display = "none";
+        getElement("aiImportFocusStatus").textContent =
+            "Your selected material will be the source for the mind map.";
+        getElement("aiImportFocusModal").style.display = "flex";
+    }
+
+    function backToUpload() {
+        getElement("aiImportFocusModal").style.display = "none";
+        getElement("aiImportModal").style.display = "flex";
     }
 
     function closeSummary() {
@@ -99,7 +126,7 @@
         const notes = getElement("aiNotesInput").value.trim();
         const fileInput = getElement("aiPdfInput");
         const file = fileInput.files && fileInput.files[0];
-        const status = getElement("aiImportStatus");
+        const status = getElement("aiImportFocusStatus");
         const button = getElement("aiImportGenerateButton");
 
         if (!notes && !file) {
@@ -157,5 +184,5 @@
         }
     }
 
-    window.PDFNotesImport = { open, close, createMap, closeSummary };
+    window.PDFNotesImport = { open, close, nextToFocus, backToUpload, createMap, closeSummary };
 })();
