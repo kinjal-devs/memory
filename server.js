@@ -113,7 +113,7 @@ function normalizeMindMap(data, fallbackTopic) {
   }
   const branches = [];
   for (const branch of sourceBranches) {
-    if (count >= 600) break;
+    if (count >= 2500) break;
     const normalized = normalizeNode(branch);
     if (normalized) branches.push(normalized);
   }
