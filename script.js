@@ -5,10 +5,13 @@
 const svg = document.getElementById("canvas");
 const map = document.getElementById("map");
 // Compact, readable layout tuned for desktop and mobile canvases.
-const LEVEL_GAP = 320;
-const NODE_GAP = 55;
-const NODE_WIDTH = 280;
-const NODE_HEIGHT = 42;
+const LEVEL_GAP = 82; // horizontal gap between depth columns
+const NODE_GAP = 55; // requested vertical gap between sibling topics
+const NODE_MIN_WIDTH = 126;
+const NODE_MAX_WIDTH = 268;
+const NODE_HEIGHT = 38;
+let columnOffsets = [0];
+let columnWidths = [NODE_MIN_WIDTH];
 
 let offsetX = 0;
 let offsetY = 0;
@@ -258,6 +261,13 @@ function renderMap() {
 
     if (!root) return;
 
+    columnOffsets = [];
+    columnWidths = [];
+    measureVisibleColumns(root, 0);
+    columnOffsets[0] = 0;
+    for (let depth = 1; depth < columnWidths.length; depth++) {
+        columnOffsets[depth] = columnOffsets[depth - 1] + columnWidths[depth - 1] / 2 + LEVEL_GAP + columnWidths[depth] / 2;
+    }
     calculatePositions(root.id, 0, 0);
 
     // DRAW CONNECTIONS
@@ -275,13 +285,12 @@ function renderMap() {
 
         if (!p || !c) return;
 
-        const startX = p.x + NODE_WIDTH / 2;
+        const startX = p.x + p.width / 2;
         const startY = p.y;
-
-        const endX = c.x - NODE_WIDTH / 2;
+        const endX = c.x - c.width / 2;
         const endY = c.y;
-
-        const middleX = (startX + endX) / 2;
+        const bend = Math.max(28, (endX - startX) * 0.48);
+        const middleX = startX + bend;
 
         const path = document.createElementNS(
             "http://www.w3.org/2000/svg",
@@ -292,7 +301,7 @@ function renderMap() {
             "d",
             `M ${startX} ${startY}
              C ${middleX} ${startY},
-               ${middleX} ${endY},
+               ${endX - bend} ${endY},
                ${endX} ${endY}`
         );
 
@@ -325,34 +334,37 @@ function renderMap() {
    POSITION CALCULATION
 ===================================== */
 
+function getNodeWidth(node) {
+    const longestLine = Math.max(...String(node.text || "").split(/\n/).map(line => line.length), 1);
+    return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH, longestLine * 6.2 + 30));
+}
+
+function measureVisibleColumns(node, depth) {
+    columnWidths[depth] = Math.max(columnWidths[depth] || 0, getNodeWidth(node));
+    if (node.expanded) nodes.filter(item => item.parent === node.id).forEach(child => measureVisibleColumns(child, depth + 1));
+}
+
 function calculatePositions(id, depth, y) {
     const node = nodes.find(n => n.id === id);
     if (!node) return y;
-
     const height = getNodeHeight(node);
-    const children = nodes.filter(n => n.parent === id);
-
-    if (!node.expanded || children.length === 0) {
-        positions[id] = { x: depth * LEVEL_GAP, y: y + height / 2 };
+    const width = getNodeWidth(node);
+    const children = node.expanded ? nodes.filter(n => n.parent === id) : [];
+    if (!children.length) {
+        positions[id] = { x: columnOffsets[depth] || 0, y: y + height / 2, width, height };
         return y + height + NODE_GAP;
     }
-
     const startY = y;
-    children.forEach(child => {
-        y = calculatePositions(child.id, depth + 1, y);
-    });
-
+    children.forEach(child => { y = calculatePositions(child.id, depth + 1, y); });
     const firstChild = positions[children[0].id];
     const lastChild = positions[children[children.length - 1].id];
     const childSpan = Math.max(height, y - startY - NODE_GAP);
-    const childCenter = (firstChild.y + lastChild.y) / 2;
     positions[id] = {
-        x: depth * LEVEL_GAP,
-        y: childSpan > (y - startY - NODE_GAP)
-            ? startY + childSpan / 2
-            : childCenter
+        x: columnOffsets[depth] || 0,
+        y: childSpan > (y - startY - NODE_GAP) ? startY + childSpan / 2 : (firstChild.y + lastChild.y) / 2,
+        width,
+        height
     };
-
     return startY + Math.max(y - startY - NODE_GAP, height) + NODE_GAP;
 }
 
@@ -427,10 +439,7 @@ function getNodeHeight(node) {
     const detailLines = node.expanded && node.detail
         ? wrapNodeLabel(node.detail, 40).length
         : 0;
-    return Math.max(
-        NODE_HEIGHT,
-        titleLines * 14 + (detailLines ? 8 + detailLines * 13 : 0) + 22
-    );
+    return Math.max(NODE_HEIGHT, titleLines * 14 + 20);
 }
 
 
@@ -438,13 +447,14 @@ function drawNode(node, x, y) {
     const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
     const depth = getNodeDepth(node);
     const height = getNodeHeight(node);
+    const width = getNodeWidth(node);
     group.setAttribute("class", "node level-" + Math.min(depth, 3) +
         (node.parent === null ? " root" : "") +
         (selectedNode === node.id ? " selected" : ""));
-    group.setAttribute("transform", `translate(${x - NODE_WIDTH / 2}, ${y - height / 2})`);
+    group.setAttribute("transform", `translate(${x - width / 2}, ${y - height / 2})`);
 
     const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("width", NODE_WIDTH);
+    rect.setAttribute("width", width);
     rect.setAttribute("height", height);
     group.appendChild(rect);
 
@@ -453,16 +463,12 @@ function drawNode(node, x, y) {
     group.appendChild(title);
 
     const titleLines = wrapNodeLabel(node.text);
-    const detailLines = node.expanded && node.detail
-        ? wrapNodeLabel(node.detail, 40)
-        : [];
+    // Explanations live in separate child nodes and are not printed inside parents.
     const lineHeight = 14;
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
-    const firstY = detailLines.length
-        ? 16
-        : height / 2 - ((titleLines.length - 1) * lineHeight) / 2 + 4;
+    const firstY = height / 2 - ((titleLines.length - 1) * lineHeight) / 2 + 4;
     label.setAttribute("y", firstY);
     titleLines.forEach((line, index) => {
         const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
@@ -473,35 +479,20 @@ function drawNode(node, x, y) {
     });
     group.appendChild(label);
 
-    if (detailLines.length) {
-        const detailLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        detailLabel.setAttribute("x", 12);
-        detailLabel.setAttribute("y", 16 + titleLines.length * lineHeight + 6);
-        detailLabel.setAttribute("class", "node-detail");
-        detailLines.forEach((line, index) => {
-            const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-            tspan.setAttribute("x", 12);
-            if (index > 0) tspan.setAttribute("dy", 13);
-            tspan.textContent = line;
-            detailLabel.appendChild(tspan);
-        });
-        group.appendChild(detailLabel);
-    }
-
     const children = nodes.filter(item => item.parent === node.id);
     if (children.length > 0 || node.detail) {
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("cx", NODE_WIDTH - 12);
+        circle.setAttribute("cx", width - 13);
         circle.setAttribute("cy", height / 2);
         circle.setAttribute("r", 8);
         circle.setAttribute("class", "expand-circle");
         group.appendChild(circle);
 
         const symbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        symbol.setAttribute("x", NODE_WIDTH - 12);
+        symbol.setAttribute("x", width - 13);
         symbol.setAttribute("y", height / 2 + 1);
         symbol.setAttribute("class", "expand-symbol");
-        symbol.textContent = node.expanded ? "−" : "+";
+        symbol.textContent = node.expanded ? "−" : "›";
         group.appendChild(symbol);
 
         const toggleNode = event => {
@@ -660,16 +651,16 @@ function fitToScreen() {
     if (visibleNodes.length === 0) return;
 
     const minX = Math.min(
-        ...visibleNodes.map(p => p.x - NODE_WIDTH / 2)
+        ...visibleNodes.map(p => p.x - p.width / 2)
     );
 
     const maxX = Math.max(
-        ...visibleNodes.map(p => p.x + NODE_WIDTH / 2)
+        ...visibleNodes.map(p => p.x + p.width / 2)
     );
 
     const positionedNodes = Object.entries(positions).map(([id, position]) => ({
         ...position,
-        height: getNodeHeight(nodes.find(node => node.id === Number(id)) || { text: "" })
+        height: position.height || getNodeHeight(nodes.find(node => node.id === Number(id)) || { text: "" })
     }));
 
     const minY = Math.min(...positionedNodes.map(p => p.y - p.height / 2));
@@ -1202,14 +1193,16 @@ function makeMindMapFromAI(aiMap) {
             id: thisId,
             parent: parentId,
             text: title,
-            detail: String(value.detail || value.content || value.explanation || "").trim(),
+            detail: "",
             type: String(value.type || "concept"),
             expanded: false
         });
 
-        (Array.isArray(value.children) ? value.children : []).forEach(child => {
-            addTreeItem(child, thisId);
-        });
+        const explanation = String(value.detail || value.content || value.explanation || "").trim();
+        if (explanation && newNodes.length < 600) {
+            newNodes.push({ id: id++, parent: thisId, text: explanation, type: "detail", expanded: false, isDetail: true });
+        }
+        (Array.isArray(value.children) ? value.children : []).forEach(child => addTreeItem(child, thisId));
     }
 
     aiMap.branches.forEach(branch => addTreeItem(branch, 1));
