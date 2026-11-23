@@ -269,7 +269,7 @@ function renderMap() {
 
     nodes.forEach(node => {
 
-        if (node.parent === null || !isVisible(node)) return;
+        if (node.parent === null || isDetailNode(node) || !isVisible(node)) return;
 
         const parent = nodes.find(n => n.id === node.parent);
 
@@ -312,7 +312,7 @@ function renderMap() {
 
     nodes.forEach(node => {
 
-        if (!isVisible(node)) return;
+        if (isDetailNode(node) || !isVisible(node)) return;
 
         const pos = positions[node.id];
 
@@ -336,8 +336,20 @@ function getNodeWidth(node) {
     return Math.max(NODE_MIN_WIDTH, Math.min(NODE_MAX_WIDTH, longestLine * 6.2 + 30));
 }
 
+function isDetailNode(node) {
+    return !!(node && (node.isDetail || node.type === "detail"));
+}
+
+function getNodeDetail(node) {
+    if (!node) return "";
+    const detailChild = nodes.find(item => item.parent === node.id && isDetailNode(item));
+    return String(node.detail || (detailChild && detailChild.text) || "").trim();
+}
+
 function getVisibleChildren(node) {
-    return node.expanded ? nodes.filter(item => item.parent === node.id) : [];
+    return node.expanded
+        ? nodes.filter(item => item.parent === node.id && !isDetailNode(item))
+        : [];
 }
 
 function measureVisibleColumns(node, depth) {
@@ -467,9 +479,11 @@ function wrapNodeLabel(value, maxChars = 40) {
 
 function getNodeHeight(node) {
     const width = getNodeWidth(node);
-    const charsPerLine = Math.max(14, Math.floor((width - 40) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine).length;
-    return Math.max(NODE_HEIGHT, titleLines * 14 + 20);
+    const detail = getNodeDetail(node);
+    const detailLines = detail ? wrapNodeLabel(detail, charsPerLine).length : 0;
+    return Math.max(NODE_HEIGHT, 16 + titleLines * 15 + (detailLines ? 8 + detailLines * 13 : 0) + 12);
 }
 
 
@@ -493,26 +507,40 @@ function drawNode(node, x, y) {
     title.textContent = node.text;
     group.appendChild(title);
 
-    const charsPerLine = Math.max(14, Math.floor((width - 40) / 6.2));
+    const charsPerLine = Math.max(14, Math.floor((width - 28) / 6.2));
     const titleLines = wrapNodeLabel(node.text, charsPerLine);
-    // Explanations live in separate child nodes and are not printed inside parents.
-    const lineHeight = 14;
+    const detailText = getNodeDetail(node);
+    const detailLines = detailText ? wrapNodeLabel(detailText, charsPerLine) : [];
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
     label.setAttribute("x", 12);
     label.setAttribute("class", "node-label");
-    const firstY = height / 2 - ((titleLines.length - 1) * lineHeight) / 2 + 4;
-    label.setAttribute("y", firstY);
+    label.setAttribute("y", 16);
     titleLines.forEach((line, index) => {
         const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
         tspan.setAttribute("x", 12);
-        if (index > 0) tspan.setAttribute("dy", lineHeight);
+        if (index > 0) tspan.setAttribute("dy", 15);
         tspan.textContent = line;
         label.appendChild(tspan);
     });
     group.appendChild(label);
 
-    const children = nodes.filter(item => item.parent === node.id);
-    if (children.length > 0 || node.detail) {
+    if (detailLines.length) {
+        const detailLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        detailLabel.setAttribute("x", 12);
+        detailLabel.setAttribute("y", 16 + titleLines.length * 15 + 8);
+        detailLabel.setAttribute("class", "node-description");
+        detailLines.forEach((line, index) => {
+            const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+            tspan.setAttribute("x", 12);
+            if (index > 0) tspan.setAttribute("dy", 13);
+            tspan.textContent = line;
+            detailLabel.appendChild(tspan);
+        });
+        group.appendChild(detailLabel);
+    }
+
+    const children = nodes.filter(item => item.parent === node.id && !isDetailNode(item));
+    if (children.length > 0) {
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", width - 13);
         circle.setAttribute("cy", height / 2);
