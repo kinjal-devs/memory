@@ -21,8 +21,6 @@
         <button class="header-button primary-button" onclick="newMap()">+ Create Map</button>
         <button class="header-button" onclick="openAIImport()">PDF / Notes</button>
         <button class="header-button" onclick="openAIGenerator()">AI Generate</button>
-        <label class="theme-picker-label" for="mindmapTheme">Theme</label>
-        <select id="mindmapTheme" class="theme-picker" aria-label="Choose theme"><option value="dark">Dark Slate</option><option value="strawberry">Strawberry</option><option value="raspberry">Sweet Raspberry</option></select>
         <button class="header-button" onclick="toggleMoreMenu()">More ⋯</button>
       </nav>
     </header>
@@ -55,8 +53,7 @@
     </div>
 
     <main class="workspace">
-      <div class="column-workspace" id="columnView" aria-label="Mind map topics"></div>
-      <svg id="canvas" aria-hidden="true">
+      <svg id="canvas">
         <g id="map"></g>
       </svg>
 
