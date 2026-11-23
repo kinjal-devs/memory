@@ -1277,9 +1277,16 @@ function getSelectedNodeContext(node) {
         path.unshift(current.text);
         current = nodes.find((item) => item.id === current.parent);
     }
-    const existingChildren = nodes.filter((item) => item.parent === node.id).map((item) => item.text);
-    return "Topic path: " + path.join(" > ") +
-        ". Existing direct subtopics: " + (existingChildren.join("; ") || "None");
+    const descendants = [];
+    function collect(parentId, depth = 1) {
+        nodes.filter((item) => item.parent === parentId).forEach((child) => {
+            descendants.push("  ".repeat(Math.min(depth, 8)) + child.text);
+            collect(child.id, depth + 1);
+        });
+    }
+    collect(node.id);
+    return "Topic path: " + path.join(" > ") + "\nExisting selected-topic material:\n" +
+        (descendants.join("\n") || "No existing child nodes.");
 }
 
 let aiExpandTargetId = null;
@@ -1341,51 +1348,19 @@ function showAIExpandSources(sources) {
 async function generateAIExpansion(mode = "source") {
     const node = nodes.find((item) => item.id === aiExpandTargetId);
     if (!node) {
-        document.getElementById("aiExpandStatus").textContent =
-            "The selected topic is no longer available. Close this window and select it again.";
+        document.getElementById("aiExpandStatus").textContent = "The selected topic is no longer available. Close this window and select it again.";
         return;
     }
     const status = document.getElementById("aiExpandStatus");
     const buttons = Array.from(document.querySelectorAll("#aiExpandModal button"));
     buttons.forEach((button) => { button.disabled = true; });
-    status.textContent = mode === "internet"
-        ? "Searching real websites and building a detailed mind map..."
-        : "Preparing your study material and expanding the topic...";
+    status.textContent = mode === "internet" ? "Searching real websites for this topic..." : "Using the study source already saved with this mind map...";
     document.getElementById("aiExpandSources").replaceChildren();
-
     try {
-        let sourceText = "";
-        if (mode === "source") {
-            const savedMap = maps.find((item) => item.id === currentMapId);
-            sourceText = String(savedMap?.sourceText || "");
-            const pastedNotes = document.getElementById("aiExpandSourceText").value.trim();
-            const file = document.getElementById("aiExpandSourceFile").files?.[0];
-            if (file) {
-                if (file.type !== "application/pdf") throw new Error("Please choose a PDF file.");
-                if (!window.PDFNotesImport?.extractTextFromPDF) {
-                    throw new Error("The PDF reader is unavailable. Refresh the page and try again.");
-                }
-                status.textContent = "Extracting text from your PDF...";
-                sourceText = await window.PDFNotesImport.extractTextFromPDF(file, (message) => {
-                    status.textContent = message;
-                });
-            } else if (pastedNotes) {
-                sourceText = pastedNotes;
-            }
-            if (!sourceText.trim()) {
-                throw new Error("This map has no saved PDF or notes yet. Paste your study material or upload a PDF above.");
-            }
-            if (savedMap) {
-                savedMap.sourceText = sourceText.slice(0, 180000);
-                saveMaps();
-            }
-        }
-
+        const savedMap = maps.find((item) => item.id === currentMapId);
+        const sourceText = mode === "source" ? String(savedMap?.sourceText || getSelectedNodeContext(node)) : "";
         const data = await mindMapAIRequest("/api/expand-topic", {
-            topic: node.text,
-            context: getSelectedNodeContext(node),
-            mode,
-            sourceText
+            topic: node.text, context: getSelectedNodeContext(node), mode, sourceText
         });
         let added = 0;
         function appendExpandedItem(item, parentId) {
@@ -1394,30 +1369,17 @@ async function generateAIExpansion(mode = "source") {
             const title = String(value.name || value.title || value.text || "").trim();
             if (!title) return;
             const itemId = nextId++;
-            nodes.push({
-                id: itemId,
-                parent: parentId,
-                text: title,
-                type: String(value.type || "concept"),
-                expanded: false
-            });
+            nodes.push({ id: itemId, parent: parentId, text: title, type: String(value.type || "concept"), expanded: false });
             added++;
             const explanation = String(value.detail || value.content || value.explanation || "").trim();
             if (explanation && nodes.length < 10000) {
-                nodes.push({
-                    id: nextId++,
-                    parent: itemId,
-                    text: explanation,
-                    type: "detail",
-                    expanded: false,
-                    isDetail: true
-                });
+                nodes.push({ id: nextId++, parent: itemId, text: explanation, type: "detail", expanded: false, isDetail: true });
                 added++;
             }
             (Array.isArray(value.children) ? value.children : []).forEach(child => appendExpandedItem(child, itemId));
         }
         (Array.isArray(data.branches) ? data.branches : []).forEach(branch => appendExpandedItem(branch, node.id));
-        if (!added) throw new Error("The AI did not return any new subtopics. Please try again.");
+        if (!added) throw new Error("The AI did not return enough subtopics. Please try again.");
         node.expanded = true;
         renderMap();
         fitToScreen();
