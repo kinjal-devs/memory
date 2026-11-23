@@ -209,7 +209,7 @@ app.post("/api/explain-topic", async (req, res) => {
   }
 });
 
-// Summarise pasted notes or extracted document text.
+// Convert pasted notes into a source-faithful, recursively structured mind map.
 app.post("/api/summarize", async (req, res) => {
   const text = cleanText(req.body?.text, 100000);
   const focus = Array.isArray(req.body?.focus) ? req.body.focus.map(x => cleanText(x, 100)).filter(Boolean).slice(0, 12) : [];
@@ -218,40 +218,51 @@ app.post("/api/summarize", async (req, res) => {
   if (!requireAI(res)) return;
 
   try {
-    // Split long class notes into manageable sections to avoid oversized AI requests.
-    const chunks = text.match(/[\s\S]{1,12000}/g) || [];
-    const sectionSummaries = [];
+    // Build a map from each source segment, then combine the trees without a final
+    // compression pass that could erase definitions, examples or smaller concepts.
+    const chunks = text.match(/[\\s\\S]{1,10000}/g) || [];
+    const allBranches = [];
+    const summaries = [];
+    const keyPoints = [];
+    let title = "Study notes";
+
     for (let index = 0; index < chunks.length; index++) {
-      const section = await askAI(
-        "You are a source-faithful study-notes extractor. Preserve the source's headings, terminology, definitions, formulas, worked examples, syntax, code, comparisons, lists and process steps. Keep separate facts separate. Do not merge distinct ideas, omit details for brevity, add outside facts or invent missing information.",
-        "Extract detailed, well-organised notes for section " + (index + 1) + " of " + chunks.length + ". Retain all source-supported details that could become separate mind-map nodes. Use headings and bullets; preserve examples and exact formulas.\\n\\n" + chunks[index],
-        { maxOutputTokens: 2600 }
+      const output = await askAI(
+        "You are a meticulous study-notes architect. Use only the supplied source section. Return only valid JSON with no markdown fences. Preserve terminology and every meaningful fact. Do not compress several separate ideas into one vague bullet. Create a recursive tree with specific short node names, thorough student-friendly detail fields, and children for distinct facts.",
+        "Create a detailed mind map from section " + (index + 1) + " of " + chunks.length + " of these notes. Focus areas: " +
+        JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
+        "Return {\"title\":\"Document title if identifiable\",\"summary\":\"Short overview of this section\",\"keyPoints\":[\"source-supported point\"],\"mindMap\":{\"topic\":\"Section topic\",\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Detailed explanation in simple language\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise definition and explanation\",\"children\":[{\"name\":\"Further fact\",\"detail\":\"Its explanation\"}]}]}]}}. " +
+        "Create as many branches and levels as this section genuinely supports. Do not stop at three children or a shallow outline. Where supported, keep definitions, types, characteristics, components, steps, formulas, examples, applications, comparisons and advantages/limitations as separate nodes. Do not force irrelevant categories, repeat points or add outside facts.\\n\\nSOURCE SECTION:\\n" + chunks[index],
+        { maxOutputTokens: 5000 }
       );
-      sectionSummaries.push(section);
+      const parsed = parseJSON(output);
+      const mapData = parsed.mindMap || parsed;
+      if (Array.isArray(mapData.branches)) allBranches.push(...mapData.branches);
+      if (index === 0) title = cleanText(mapData.topic || parsed.title, 160) || title;
+      const summary = cleanText(parsed.summary, 5000);
+      if (summary) summaries.push(summary);
+      if (Array.isArray(parsed.keyPoints)) {
+        parsed.keyPoints.forEach(point => {
+          const clean = cleanText(point, 400);
+          if (clean) keyPoints.push(clean);
+        });
+      }
     }
 
-    const output = await askAI(
-      "You are an expert study-notes summarizer. Return only valid JSON. Preserve important facts and do not invent information.",
-      "Combine these section notes into a comprehensive study guide without dropping important facts. Apply these focus areas where relevant: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
-      "Return valid JSON containing title, summary, keyPoints and a mindMap object with a topic and recursive branches. Every branch may contain a name, detail, type and children. Each child uses the same structure. " +
-      "Create as many meaningful branches and nested notes as needed by the source material. No fixed branch count, no three-child limit and no fixed depth. Keep definitions, formulas, syntax, examples and steps as separate notes. Use only source-supported information.\\n\\nSection notes:\\n" + sectionSummaries.join("\\n\\n"),
-      { maxOutputTokens: 12000 }
-    );
-    const parsed = parseJSON(output);
+    const mindMap = normalizeMindMap({ topic: title, branches: allBranches }, title);
     res.json({
       status: "success",
-      title: cleanText(parsed.title, 160),
-      summary: cleanText(parsed.summary, 5000),
-      keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.map((x) => cleanText(x, 300)).filter(Boolean).slice(0, 12) : [],
-      mindMap: normalizeMindMap(parsed.mindMap, cleanText(parsed.title, 160) || "Document summary")
+      title,
+      summary: summaries.join("\\n\\n"),
+      keyPoints: [...new Set(keyPoints)].slice(0, 30),
+      mindMap
     });
   } catch (error) {
     sendAIError(res, error, "AI summarization failed:");
   }
 });
 
-// Turn text extracted from a PDF into an editable mind map.
-// PDF text extraction happens in the browser; the server does not store the uploaded file.
+// Turn PDF text into a detailed recursive mind map, preserving each source segment.
 app.post("/api/pdf-to-map", async (req, res) => {
   const text = cleanText(req.body?.text, 80000);
   const filename = cleanText(req.body?.filename, 160) || "Uploaded PDF";
@@ -261,15 +272,28 @@ app.post("/api/pdf-to-map", async (req, res) => {
   if (!requireAI(res)) return;
 
   try {
-    const output = await askAI(
-      "You are a meticulous educational mind-map architect. Use only information supported by the supplied document. Return only valid JSON, without markdown fences. Prioritise completeness and source fidelity over brevity.",
-      "Create an accurate mind map from this PDF content. File: " + JSON.stringify(filename) + ". " +
-      "Preserve the document's hierarchy and every important heading, definition, concept, process step, formula, syntax item, example, comparison and factual note. Do not turn several distinct points into one broad node. Selected focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
-      "Return a recursive JSON tree: {\"topic\":\"Document topic\",\"branches\":[{\"name\":\"Main concept\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Subtopic\",\"detail\":\"Explanation\",\"children\":[{\"name\":\"Further note\"}]}]}]}. " +
-      "Create a complete recursive learning map, not a summary. Include every distinct meaningful heading, concept, sub-concept, definition, classification, characteristic, component, process step, formula, syntax item, example, application, comparison and factual note supported by the PDF. Use as many branches and nested levels as the document requires; do not stop after three branches and do not impose a fixed depth. For every major concept, create separate child nodes for its definition, explanation, properties, types, steps, examples and applications when present in the source. Put a thorough student-friendly explanation in each node's detail field, and split the explanation into smaller child nodes wherever it contains multiple separate ideas. Preserve the source's terminology and hierarchy. Never merge unrelated facts into one broad node, never pad with repeated points, and never add outside information.\\n\\nPDF text:\\n" + text,
-      { maxOutputTokens: 16000 }
-    );
-    res.json({ status: "success", mindMap: normalizeMindMap(parseJSON(output), filename.replace(/\.pdf$/i, "")) });
+    const chunks = text.match(/[\\s\\S]{1,10000}/g) || [];
+    const allBranches = [];
+    let topic = filename.replace(/\\.pdf$/i, "");
+
+    for (let index = 0; index < chunks.length; index++) {
+      const output = await askAI(
+        "You are a meticulous educational mind-map architect. Use only the supplied PDF section. Return only valid JSON without markdown fences. Preserve source terminology, hierarchy and factual details. Prefer a complete recursive tree over a short summary. Do not invent or infer unsupported facts.",
+        "Build the detailed mind-map subtree for section " + (index + 1) + " of " + chunks.length + " from PDF " + JSON.stringify(filename) + ". " +
+        "Focus areas: " + JSON.stringify(focus.length ? focus : ["Complete detailed explanation"]) + ". Additional focus: " + JSON.stringify(customFocus || "None") + ". " +
+        "Return {\"topic\":\"Main subject if identifiable\",\"branches\":[{\"name\":\"Specific concept\",\"type\":\"concept\",\"detail\":\"Thorough student-friendly explanation\",\"children\":[{\"name\":\"Definition\",\"type\":\"definition\",\"detail\":\"Precise definition\",\"children\":[{\"name\":\"Further detail\",\"detail\":\"Explanation\"}]}]}]}. " +
+        "Include every meaningful heading, concept, sub-concept, definition, classification, characteristic, component, process step, formula, syntax item, example, application, comparison and factual note supported by this section. Create as many branches and nested levels as the material requires. Never stop after three children, never merge unrelated facts into one broad node, and do not pad with repeated categories. Split explanations into separate child nodes whenever they contain multiple distinct ideas.\\n\\nPDF SECTION:\\n" + chunks[index],
+        { maxOutputTokens: 5000 }
+      );
+      const parsed = parseJSON(output);
+      if (index === 0 && cleanText(parsed.topic, 160)) topic = cleanText(parsed.topic, 160);
+      if (Array.isArray(parsed.branches)) allBranches.push(...parsed.branches);
+    }
+
+    res.json({
+      status: "success",
+      mindMap: normalizeMindMap({ topic, branches: allBranches }, topic)
+    });
   } catch (error) {
     sendAIError(res, error, "PDF-to-map failed:");
   }
