@@ -728,3 +728,70 @@ dialog{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
 
 /* Respect the hidden state of the Study Mode table section. */
 #studyTableEditor[hidden]{display:none!important}
+
+
+/* Memory refinement — clearer hierarchy, calmer surfaces and accessible focus. */
+:root {
+  --bg: #0d1018; --panel: #171b28; --line: #30364a; --text: #f4f3fb;
+  --muted: #a0a7ba; --purple: #b5a7ff; --mint: #91dfc5; color-scheme: dark;
+}
+body {
+  background: radial-gradient(ellipse at 72% -18%, rgba(116, 98, 190, .14), transparent 42%), var(--bg);
+  color: var(--text); letter-spacing: .005em;
+}
+button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button { transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+.sidebar { background: linear-gradient(180deg, #171a28 0%, #121520 100%); border-right-color: rgba(151,157,190,.16); padding-top: 27px; }
+.brand { padding-bottom: 31px; }
+.brand-mark { box-shadow: 0 7px 24px rgba(137,119,231,.25); border: 1px solid rgba(220,213,255,.22); }
+.new-map-btn, .btn-primary { background: linear-gradient(135deg, #c0b4ff 0%, #a99aff 100%); box-shadow: 0 7px 20px rgba(132,112,224,.16); }
+.new-map-btn:hover, .btn-primary:hover { background: linear-gradient(135deg, #d0c8ff 0%, #b6aaff 100%); box-shadow: 0 9px 25px rgba(132,112,224,.25); transform: translateY(-1px); }
+.side-link, .map-list button { transition: background .16s ease, color .16s ease; }
+.side-link.active, .side-link:hover, .map-list button:hover, .map-list button.selected { background: rgba(169,154,255,.13); color: #f5f1ff; }
+.sidebar-bottom { border-top-color: rgba(151,157,190,.16); }
+.topbar { position: relative; background: rgba(15,18,28,.82); backdrop-filter: blur(16px); border-bottom-color: rgba(151,157,190,.16); }
+.save-status { color: #9be1c8; }
+.btn-quiet:hover, .tool-btn:hover { border-color: rgba(181,167,255,.55); background: rgba(181,167,255,.09); color: #f5f1ff; }
+.welcome-strip {
+  border-color: rgba(181,167,255,.24);
+  background: radial-gradient(ellipse at 86% 12%, rgba(144,125,225,.24), transparent 44%), radial-gradient(ellipse at 8% 100%, rgba(90,166,151,.09), transparent 42%), linear-gradient(112deg,#25263b 0%,#1a1e2d 72%);
+  box-shadow: 0 18px 48px rgba(0,0,0,.14);
+}
+.welcome-strip p, .section-heading p { line-height: 1.65; }
+.dashboard { max-width: 1500px; margin-inline: auto; }
+.map-card {
+  background: linear-gradient(145deg, rgba(30,34,50,.98), rgba(23,27,40,.98));
+  border-color: rgba(151,157,190,.18); box-shadow: 0 8px 24px rgba(0,0,0,.09);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.map-card:hover, .idea-card:hover { border-color: rgba(181,167,255,.62); box-shadow: 0 12px 30px rgba(0,0,0,.18); transform: translateY(-2px); }
+.idea-card { background: rgba(24,28,42,.55); border-color: rgba(151,157,190,.18); transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+.idea-card:hover { background: rgba(37,39,59,.82); }
+.editor-heading { background: rgba(17,20,31,.88); border-bottom: 1px solid rgba(151,157,190,.12); }
+.map-title-input { letter-spacing: -.6px; }
+.canvas-wrap {
+  background-color: #10131d;
+  background-image: radial-gradient(rgba(137,145,177,.24) .8px, transparent .8px), linear-gradient(rgba(137,145,177,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(137,145,177,.025) 1px, transparent 1px);
+  background-size: 23px 23px, 92px 92px, 92px 92px;
+}
+.node { border-color: rgba(181,167,255,.48); background: linear-gradient(145deg,#292940,#222638); box-shadow: 0 9px 24px rgba(0,0,0,.24); transition: border-color .16s ease, box-shadow .16s ease, filter .16s ease; }
+.node:hover { border-color: #c0b4ff; box-shadow: 0 12px 28px rgba(0,0,0,.32); filter: brightness(1.08); }
+.node.root { background: linear-gradient(135deg,#8878df,#6f60bf); border-color: #c2b8ff; box-shadow: 0 10px 30px rgba(112,94,194,.27); }
+.node.selected { outline-color: #c9c0ff; }
+.zoom-controls, .center-view { background: rgba(31,36,53,.94); border-color: rgba(181,167,255,.22); box-shadow: 0 8px 24px rgba(0,0,0,.22); backdrop-filter: blur(12px); }
+.bottom-toolbar { background: #151926; border-top-color: rgba(151,157,190,.16); }
+dialog { background: linear-gradient(155deg,#202438,#171b29); border-color: rgba(181,167,255,.28); box-shadow: 0 28px 90px rgba(0,0,0,.55); }
+dialog input:not([type=file]), dialog textarea { border-color: rgba(151,157,190,.28); transition: border-color .16s ease, box-shadow .16s ease; }
+dialog input:focus, dialog textarea:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(181,167,255,.12); }
+.study-dialog { border-color: rgba(181,167,255,.28); }
+.empty-state { background: rgba(24,28,42,.45); line-height: 1.7; }
+@media (max-width: 850px) { .sidebar { background: #151927; } .welcome-strip { box-shadow: 0 10px 30px rgba(0,0,0,.16); } }
+@media (max-width: 620px) {
+  .topbar { background: rgba(15,18,28,.96); } .welcome-strip { gap: 14px; }
+  .section-heading { align-items: flex-start; gap: 12px; } .section-heading .btn { white-space: nowrap; }
+  .editor-heading { background: #151927; } .bottom-toolbar { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
